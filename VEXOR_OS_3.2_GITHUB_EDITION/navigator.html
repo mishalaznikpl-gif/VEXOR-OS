@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#11151c">
+  <title>VEXOR OS — Навігатор</title>
+  <link rel="icon" href="assets/vexor-192.png">
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="vendor/leaflet/leaflet.js"></script>
+  <script defer src="app.js"></script>
+  <script defer src="voice.js"></script>
+</head>
+<body>
+  <header>
+    <div class="brand"><span class="mark"></span>VEXOR<span class="os">OS</span></div>
+    <div class="header-actions"><a id="navigatorHome" href="index.html#map" target="_top">Головна</a>
+      <button id="journalBtn" class="icon" title="Журнал команд" aria-label="Журнал команд" data-i="History"></button>
+      <button id="settingsBtn" class="icon" title="Налаштування" aria-label="Налаштування" data-i="Settings2"></button>
+    </div>
+  </header>
+  <aside aria-label="Планування маршруту">
+    <section class="planner">
+      <div class="row heading">
+        <h1>Маршрут</h1>
+        <button id="reset" class="subtle" data-i="RotateCcw" title="Очистити маршрут і точки">Очистити</button>
+      </div>
+      <form novalidate id="planner">
+        <div class="modes" role="group" aria-label="Спосіб пересування">
+          <button type="button" data-mode="car" data-i="CarFront" aria-pressed="true">Авто</button>
+          <button type="button" data-mode="foot" data-i="Footprints" aria-pressed="false">Пішки</button>
+          <button type="button" data-mode="bike" data-i="Bike" aria-pressed="false">Вело</button>
+        </div>
+        <div class="points">
+          <div class="waypoints" aria-hidden="true"><i></i><b></b><span data-i="MapPin"></span></div>
+          <label>
+            <span>Звідки</span>
+            <input id="start" type="text" autocomplete="off" maxlength="240" placeholder="Вкажіть точку старту" spellcheck="false">
+          </label>
+          <button type="button" id="locBtn" title="Моя позиція (GPS)" aria-label="Моя позиція (GPS)" class="icon" data-i="LocateFixed"></button>
+          <button type="button" id="swap" class="icon" data-i="ArrowUpDown" title="Поміняти місцями" aria-label="Поміняти місцями"></button>
+          <label>
+            <span>Куди</span>
+            <input id="end" type="text" autocomplete="off" maxlength="240" placeholder="Місто, вулиця або місце" spellcheck="false">
+          </label>
+        </div>
+        <button class="primary" type="submit" id="build" data-i="Navigation"><span>Побудувати маршрут</span></button>
+      </form>
+      <div id="status" role="status" aria-live="polite" hidden></div>
+      <div id="choices" hidden></div>
+      <div id="result" hidden>
+        <div class="row summary">
+          <div><small>У дорозі</small><strong id="duration"></strong></div>
+          <div><small>Відстань</small><strong id="distance"></strong></div>
+          <button class="icon" id="fit" data-i="Scan" title="Показати весь маршрут" aria-label="Показати весь маршрут"></button>
+        </div>
+        <details id="directions">
+          <summary>Кроки маршруту<span data-i="ChevronDown"></span></summary>
+          <ol id="steps"></ol>
+        </details>
+      </div>
+      <a id="gmaps" class="google" href="https://www.google.com/maps/" target="_blank" rel="noopener noreferrer">
+        <span data-i="Map"></span>Відкрити в Google Maps<span data-i="ArrowUpRight"></span>
+      </a>
+    </section>
+    <section class="assistant" aria-label="Голосове керування">
+      <div class="row">
+        <h2>Голосовий помічник</h2>
+        <button id="ttsToggle" class="icon" data-i="Volume2" aria-label="Озвучення відповідей" title="Озвучення відповідей" aria-pressed="true"></button>
+      </div>
+      <div class="audio">
+        <button class="mic" id="pttBtn" data-i="Mic" aria-pressed="false" aria-label="Говорити зараз" title="Говорити зараз"></button>
+        <div class="voiceinfo">
+          <div id="wave" aria-hidden="true"></div>
+          <p id="voiceStatus" aria-live="polite">Натисніть, щоб говорити</p>
+        </div>
+      </div>
+      <label class="wake">Очікувати «Вексор»<input id="wakeToggle" class="switch" type="checkbox"></label>
+    </section>
+    <footer>
+      <span class="connection"><i></i><span id="network">Мережа</span></span>
+      <button id="help" class="subtle" data-i="CircleHelp">Як користуватися</button>
+    </footer>
+  </aside>
+  <main aria-label="Карта">
+    <div id="map" aria-label="Карта маршруту"></div>
+    <div class="map-tools">
+      <button class="tool" id="style" data-i="Layers2" title="Змінити стиль карти" aria-label="Змінити стиль карти"></button>
+      <div class="zoom">
+        <button class="tool" id="plus" data-i="Plus" title="Наблизити" aria-label="Наблизити"></button>
+        <button class="tool" id="minus" data-i="Minus" title="Віддалити" aria-label="Віддалити"></button>
+      </div>
+      <button class="tool" id="center" data-i="LocateFixed" title="Визначити мою позицію та вказати її як старт" aria-label="Визначити мою позицію та вказати її як старт"></button>
+      <button class="tool" id="overview" data-i="Scan" title="Показати всі точки" aria-label="Показати всі точки"></button>
+    </div>
+    <div class="picker" id="picker">
+      <span data-i="MousePointerClick" id="pickLabel">Виберіть на карті</span>
+      <button id="pickStart" aria-pressed="true">Старт</button><button id="pickEnd" aria-pressed="false">Фініш</button>
+    </div>
+    <div id="tileWarning" role="status" hidden></div>
+    <div id="coords" title="Координати центра карти"><span data-i="Crosshair"></span><span id="centerCoords"></span></div>
+  </main>
+  <dialog id="settings" aria-labelledby="prefsLabel">
+    <div class="row"><h2 id="prefsLabel">Налаштування</h2><button class="icon close" data-i="X" aria-label="Закрити"></button></div>
+    <label class="wake">Темна карта<input id="dark" class="switch" type="checkbox" checked></label>
+    <label class="wake">Озвучувати відповіді<input id="speech" class="switch" type="checkbox" checked></label>
+    <p>Розпізнавання голосу в браузері може передавати аудіо сторонньому сервісу. Очікування «Вексор» працює у відкритій вкладці.</p>
+    <p>Для пошуку назв Photon отримує запит, а для пошуку фінішу — ще й приблизні координати старту. Для розрахунку маршруту координати обох точок отримує FOSSGIS. Карта завантажується з OpenStreetMap. Не вводьте конфіденційні дані.</p>
+    <p>Зберігаємо лише налаштування вигляду й озвучення в цьому браузері. Журнал доступний до перезавантаження вкладки.</p>
+  </dialog>
+  <dialog id="journal" aria-labelledby="logLabel">
+    <div class="row"><h2 id="logLabel">Журнал команд</h2><button class="icon close" data-i="X" aria-label="Закрити"></button></div>
+    <ol id="log" aria-live="polite"></ol>
+    <button id="clearLog" class="subtle" data-i="Trash2">Очистити журнал</button>
+  </dialog>
+  <dialog id="guide" aria-labelledby="guideLabel">
+    <div class="row"><h2 id="guideLabel">Як користуватися</h2><button class="icon close" data-i="X" aria-label="Закрити"></button></div>
+    <p><b>Старт і фініш.</b> Введіть дві адреси, координати у форматі 50.26, 19.02 або натисніть на карту. Для поточної позиції натисніть приціл у полі старту й дозвольте геолокацію.</p>
+    <p><b>Маршрут.</b> Виберіть спосіб пересування, натисніть «Побудувати маршрут» і за потреби уточніть адресу зі списку. Натисніть на крок, щоб побачити його на карті.</p>
+    <p><b>Голос.</b> Натисніть мікрофон і скажіть «Знайди Катовіце» або ввімкніть очікування й скажіть «Вексор, маршрут до Кракова». Інші команди: «моя позиція», «поміняй місцями», «очисти маршрут».</p>
+    <p>Це планувальник, а не супровід у реальному часі. Для запуску навігації відкрийте маршрут у Google Maps.</p>
+    <button class="primary" data-i="Route" id="example">Заповнити приклад маршруту</button>
+  </dialog>
+  <noscript>Для навігатора потрібен JavaScript.</noscript>
+</body>
+</html>

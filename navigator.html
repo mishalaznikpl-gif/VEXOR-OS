@@ -12,6 +12,7 @@
   <script defer src="vendor/leaflet/leaflet.js"></script>
   <script defer src="app.js"></script>
   <script defer src="voice.js"></script>
+  <script defer src="live.js"></script>
 </head>
 <body>
   <header>
@@ -64,6 +65,17 @@
       <a id="gmaps" class="google" href="https://www.google.com/maps/" target="_blank" rel="noopener noreferrer">
         <span data-i="Map"></span>Відкрити в Google Maps<span data-i="ArrowUpRight"></span>
       </a>
+    </section>
+    <section class="planner" aria-label="Жива навігація">
+      <h2>Live Navigation 3.3 · GPS</h2>
+      <p id="liveStatus" role="status">Побудуйте маршрут і почніть поїздку.</p>
+      <div class="row"><button id="liveStart" class="primary">Почати рух</button><button id="liveEnd" class="subtle" disabled>Завершити</button></div>
+      <label class="wake">Слідувати за GPS<input type="checkbox" id="liveFollow" checked></label>
+      <h1 id="liveSpeed">—</h1><p id="liveNext">Наступний маневр</p><p id="liveRemaining">Залишок маршруту —</p>
+      <p>Пройдено: <b id="liveDistance">0 м</b> · Рух: <b id="liveMoving">0 хв</b> · Простій: <b id="liveIdle">0 хв</b> · Зупинки: <b id="liveStops">0</b></p>
+      <div class="row"><button class="subtle" id="liveSave">Зберегти маршрут</button><button class="subtle" id="liveRestore">Відновити маршрут</button></div>
+      <div class="row"><button class="subtle" id="liveHistory">Історія</button><button class="subtle" id="liveDelete">Видалити дані</button></div><ol id="liveRecords"></ol>
+      <small>Експериментальний GPS-супровід у відкритій вкладці. Не сертифікований тахограф. Без даних про затори, вантажні обмеження та офлайн-перерахунок.</small>
     </section>
     <section class="assistant" aria-label="Голосове керування">
       <div class="row">
@@ -120,7 +132,7 @@
     <p><b>Старт і фініш.</b> Введіть дві адреси, координати у форматі 50.26, 19.02 або натисніть на карту. Для поточної позиції натисніть приціл у полі старту й дозвольте геолокацію.</p>
     <p><b>Маршрут.</b> Виберіть спосіб пересування, натисніть «Побудувати маршрут» і за потреби уточніть адресу зі списку. Натисніть на крок, щоб побачити його на карті.</p>
     <p><b>Голос.</b> Натисніть мікрофон і скажіть «Знайди Катовіце» або ввімкніть очікування й скажіть «Вексор, маршрут до Кракова». Інші команди: «моя позиція», «поміняй місцями», «очисти маршрут».</p>
-    <p>Це планувальник, а не супровід у реальному часі. Для запуску навігації відкрийте маршрут у Google Maps.</p>
+    <p>Live Navigation — експериментальний супровід GPS у відкритій вкладці. Для критичних маневрів використовуйте перевірений навігатор.</p>
     <button class="primary" data-i="Route" id="example">Заповнити приклад маршруту</button>
   </dialog>
   <noscript>Для навігатора потрібен JavaScript.</noscript>

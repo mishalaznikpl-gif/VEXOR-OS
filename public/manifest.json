@@ -1,0 +1,15 @@
+{
+  "name": "VEXOR — by Lazhnik & DTZ",
+  "short_name": "VEXOR",
+  "start_url": "../index.html",
+  "display": "standalone",
+  "background_color": "#08090C",
+  "theme_color": "#08090C",
+  "icons": [
+    {
+      "src": "icons/vexor-logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

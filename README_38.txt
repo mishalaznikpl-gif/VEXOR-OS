@@ -1,0 +1,1 @@
+VEXOR 3.8: DEMO prices are synthetic, not current prices or confirmed availability. Enable DEMO in basket and calculate. Real mode uses imported/manual prices. Upload all contents to repository root. Existing local basket retained.

@@ -6,13 +6,13 @@
   <meta name="theme-color" content="#08090C" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>VEXOR OS 3.7 — by Lazhnik &amp; DTZ</title>
+  <title>VEXOR OS 3.8 — by Lazhnik &amp; DTZ</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/svg+xml" href="public/icons/vexor-logo.svg" />
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css" crossorigin="" />
   <link rel="stylesheet" href="css/styles.css" />
   <script src="vendor/leaflet/leaflet.js" crossorigin=""></script>
-<link rel="stylesheet" href="catalog.css?v=37"></head>
+<link rel="stylesheet" href="catalog.css?v=38"></head>
 <body>
   <div class="app">
     <header>
@@ -22,7 +22,7 @@
         </div>
         <div class="brand-text">
           <h1>VEXOR</h1>
-          <span>OS 3.7 · Lazhnik &amp; D.T.Z.</span>
+          <span>OS 3.8 · Lazhnik &amp; D.T.Z.</span>
         </div>
       </div>
 
@@ -191,8 +191,8 @@
     </section>
 
     <!-- 5. APPS / PARTNERS & DAILY / MEDIA -->
-    <section id="tab-apps" class="tab-panel"><div class="card" id="catalog"><div class="card-title">VEXOR Global Catalog</div><p>Виберіть відділ гіпермаркету. Базові товари мають умовні ілюстрації; міжнародний пошук показує фото з відкритої бази, якщо доступні.</p><input id="catalogSearch" placeholder="Пошук товару"><div id="catalogDepartments" aria-label="Відділи гіпермаркету"></div><select id="catalogCategory" aria-label="Категорія"></select><button type="button" class="btn" id="catalogFav">Обране</button><button type="button" class="btn" id="catalogBasket">До кошика ↓</button><button type="button" class="btn" id="catalogWorld">Пошук у світовій базі</button><div id="catalogWorldResults" aria-live="polite"></div><button type="button" class="btn" id="catalogBack" hidden>← Всі відділи</button><div id="catalogCount"></div><div id="catalogGrid"></div><button type="button" class="btn" id="catalogMore">Показати ще</button><p id="catalogStatus" role="status"></p><dialog id="pickDialog"><form id="pickForm"><h3 id="pickName"></h3><label>Кількість (необов’язково)<input id="pickQty" type="number" min="0.001" max="10000" step="any" placeholder="Не вказано"></label><label>Одиниця<select id="pickUnit"><option>кг</option><option>шт.</option><option>л</option><option>г</option><option>мл</option><option>уп.</option></select></label><label>Пріоритет<select id="pickPriority"><option value="main">Основний</option><option value="extra">Додатковий</option></select></label><button class="btn">Додати до кошика</button><button type="button" id="pickCancel">Скасувати</button></form></dialog></div><div class="card"><div class="card-title">Список покупок · PLN</div><form id="shoppingForm"><input id="product" required maxlength="100" placeholder="Товар"><input id="shop" maxlength="100" placeholder="Магазин"><input id="price" type="number" min="0" max="1000000" step="0.01" placeholder="Ціна за одиницю"><input id="qty" type="number" min="1" max="10000" step="1" value="1" required><button class="btn">Додати товар</button></form><p>Магазин і ціна необов’язкові. Позначайте куплені товари. Ціни можна вводити вручну або імпортувати з перевіреного джерела.</p><input id="shoppingFilter" placeholder="Фільтр товару або магазину"><div id="shoppingList"></div><p id="shoppingTotal"></p><button class="btn" id="calculateBasket">Розрахувати</button><button class="btn" id="nearStores">Знайти магазини поблизу</button><details><summary>Імпорт перевірених пропозицій (JSON)</summary><input type="file" id="priceFile" accept=".json,application/json"><a href="price-format.json" download>Шаблон формату</a><p id="priceStatus" role="status"></p></details><div id="priceResults" aria-live="polite"></div><div id="nearResults" aria-live="polite"></div></div>
-<div class="card"><details><summary>Рекламні пропозиції та послуги</summary><p>Платні пропозиції ще не підключені. Пошук зовнішніх послуг:</p><div id="marketLinks"></div></details></div><div class="card"><details><summary>Турист · цікаві місця</summary><div id="tourLinks"></div></details></div><div class="card"><details><summary>Допомога поблизу</summary><p>У ЄС екстрений номер <a href="tel:112">112</a>.</p><div id="safetyLinks"></div></details></div><div class="card"><details><summary>Мій гараж</summary><form id="garageForm"><input id="garageName" required placeholder="Назва авто"><input id="garageDims" placeholder="Висота, ширина, довжина, маса, ADR"><button class="btn">Зберегти авто</button></form><div id="garageList"></div><p>Профілі локальні; вантажна маршрутизація ще не підключена.</p></details></div>
+    <section id="tab-apps" class="tab-panel"><div class="card" id="catalog"><div class="card-title">VEXOR Global Catalog</div><p>Виберіть відділ гіпермаркету. Базові товари мають умовні ілюстрації; міжнародний пошук показує фото з відкритої бази, якщо доступні.</p><input id="catalogSearch" placeholder="Пошук товару"><div id="catalogDepartments" aria-label="Відділи гіпермаркету"></div><select id="catalogCategory" aria-label="Категорія"></select><button type="button" class="btn" id="catalogFav">Обране</button><button type="button" class="btn" id="catalogBasket">Корзина</button><button type="button" class="btn" onclick="document.querySelector('[data-tab=tab-services]').click()">Послуги</button><button type="button" class="btn" id="catalogWorld">Пошук у світовій базі</button><div id="catalogWorldResults" aria-live="polite"></div><button type="button" class="btn" id="catalogBack" hidden>← Всі відділи</button><div id="catalogCount"></div><div id="catalogGrid"></div><button type="button" class="btn" id="catalogMore">Показати ще</button><p id="catalogStatus" role="status"></p><dialog id="pickDialog"><form id="pickForm"><h3 id="pickName"></h3><label>Кількість (необов’язково)<input id="pickQty" type="number" min="0.001" max="10000" step="any" placeholder="Не вказано"></label><label>Одиниця<select id="pickUnit"><option>кг</option><option>шт.</option><option>л</option><option>г</option><option>мл</option><option>уп.</option></select></label><label>Пріоритет<select id="pickPriority"><option value="main">Основний</option><option value="extra">Додатковий</option></select></label><button class="btn">Додати до кошика</button><button type="button" id="pickCancel">Скасувати</button></form></dialog></div></section><section id="tab-basket" class="tab-panel"><div class="card"><div class="card-title">Список покупок · PLN</div><form id="shoppingForm"><input id="product" required maxlength="100" placeholder="Товар"><input id="shop" maxlength="100" placeholder="Магазин"><input id="price" type="number" min="0" max="1000000" step="0.01" placeholder="Ціна за одиницю"><input id="qty" type="number" min="1" max="10000" step="1" value="1" required><button class="btn">Додати товар</button></form><p>Магазин і ціна необов’язкові. Позначайте куплені товари. Ціни можна вводити вручну або імпортувати з перевіреного джерела.</p><input id="shoppingFilter" placeholder="Фільтр товару або магазину"><div id="shoppingList"></div><p id="shoppingTotal"></p><label><input type="checkbox" id="hideBought"> Приховати куплені</label><p><label><input type="checkbox" id="demoPrices"> DEMO: умовні тестові ціни, не реальні пропозиції</label></p><button class="btn" id="calculateBasket">Розрахувати</button><button class="btn" id="nearStores">Знайти магазини поблизу</button><details><summary>Імпорт перевірених пропозицій (JSON)</summary><input type="file" id="priceFile" accept=".json,application/json"><a href="price-format.json" download>Шаблон формату</a><p id="priceStatus" role="status"></p></details><div id="priceResults" aria-live="polite"></div><div id="nearResults" aria-live="polite"></div></div></section><section id="tab-services" class="tab-panel">
+<div class="card"><details><summary>Рекламні пропозиції та послуги</summary><p>Платні пропозиції ще не підключені. Пошук зовнішніх послуг:</p><div id="marketLinks"></div></details></div><div class="card"><details><summary>Турист · цікаві місця</summary><div id="tourLinks"></div></details></div><div class="card"><details><summary>Допомога поблизу</summary><p>У ЄС екстрений номер <a href="tel:112">112</a>.</p><div id="safetyLinks"></div></details></div></section><section id="tab-garage" class="tab-panel"><div class="card"><details><summary>Мій гараж</summary><form id="garageForm"><input id="garageName" required placeholder="Назва авто"><input id="garageDims" placeholder="Висота, ширина, довжина, маса, ADR"><button class="btn">Зберегти авто</button></form><div id="garageList"></div><p>Профілі локальні; вантажна маршрутизація ще не підключена.</p></details></div>
       <div class="card">
         <div class="card-title">Дані авто / Фура</div>
         <div class="grid-2">
@@ -202,7 +202,7 @@
         <button id="saveVehicleBtn" class="btn" style="width:100%;">Зберегти дані авто</button>
       </div>
 
-      <div class="card">
+</section><section id="tab-media" class="tab-panel">      <div class="card">
         <div class="card-title">Плеєр (Музика та Відео)</div>
         <input type="file" id="mediaPicker" accept="audio/*,video/*" style="width:100%;font-size:0.78rem;color:var(--muted);margin-bottom:8px;" />
         <audio id="audioPlayer" controls style="width:100%;display:none;"></audio>
@@ -275,7 +275,7 @@
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
         <span>Покупки</span>
       </button>
-      <button class="nav-btn" data-tab="tab-settings">
+      <button class="nav-btn" data-tab="tab-basket"><span>🛒 Корзина</span></button><button class="nav-btn" data-tab="tab-garage"><span>Гараж</span></button><button class="nav-btn" data-tab="tab-services"><span>Послуги</span></button><button class="nav-btn" data-tab="tab-media"><span>Медіа</span></button><button class="nav-btn" data-tab="tab-settings">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
         <span>Налашт.</span>
       </button>
@@ -292,6 +292,6 @@
     </div>
   </div>
 
-  <script src="js/app.js"></script><script src="js/shopping.js?v=37"></script><script src="js/catalog-data.js?v=37"></script><script src="js/catalog.js?v=37"></script>
-<script src="js/catalog-world.js?v=37"></script><script src="js/price-engine.js?v=37"></script><script src="universal.js?v=34"></script></body>
+  <script src="js/app.js"></script><script src="js/shopping.js?v=38"></script><script src="js/catalog-data.js?v=38"></script><script src="js/catalog.js?v=38"></script>
+<script src="js/catalog-world.js?v=38"></script><script src="js/demo-prices.js?v=38"></script><script src="js/price-engine.js?v=38"></script><script src="universal.js?v=34"></script></body>
 </html>

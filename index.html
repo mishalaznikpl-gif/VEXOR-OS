@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#08090C" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>VEXOR OS 3.3 — by Lazhnik &amp; DTZ</title>
+  <title>VEXOR OS 3.4 — by Lazhnik &amp; DTZ</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/svg+xml" href="public/icons/vexor-logo.svg" />
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css" crossorigin="" />
@@ -22,7 +22,7 @@
         </div>
         <div class="brand-text">
           <h1>VEXOR</h1>
-          <span>OS 3.3 · Lazhnik &amp; D.T.Z.</span>
+          <span>OS 3.4 · Lazhnik &amp; D.T.Z.</span>
         </div>
       </div>
 
@@ -43,7 +43,7 @@
 
     <!-- 1. HUB: VOICE + GUARDIAN (ANTI-SLEEP) -->
     <section id="tab-hub" class="tab-panel active">
-<div class="card"><div class="card-title">VEXOR Universal</div><button class="btn" id="openNavigator">GPS · Маршрут і голосовий навігатор</button><p>Публічна вебверсія. Чат, профіль і відгуки зберігаються лише у браузері. Дані карти не гарантують доступність чи години роботи.</p></div>
+<div class="card"><div class="card-title">VEXOR Universal</div><button class="btn" id="installVexor">Встановити VEXOR</button> <button class="btn btn-outline" id="shareVexor">Поділитися з другом</button><p id="installHint" role="status"></p><button class="btn" id="openNavigator">GPS · Маршрут і голосовий навігатор</button><p>Публічна вебверсія. Чат, профіль і відгуки зберігаються лише у браузері. Дані карти не гарантують доступність чи години роботи.</p></div>
       <div class="card hub-center">
         <button id="micBtn" class="mic-btn" aria-label="Voice command">
           <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
@@ -95,7 +95,7 @@
           <span>2D-Карта руху</span>
           
         </div>
-        <iframe id="integratedNavigator" title="GPS та планування маршруту" allow="geolocation; microphone" data-src="navigator.html?embedded=1&amp;v=33"></iframe><p>Пошук місць у Google Maps:</p><div id="poiLinks"></div>
+        <iframe id="integratedNavigator" title="GPS та планування маршруту" allow="geolocation; microphone" data-src="navigator.html?embedded=1&amp;v=34"></iframe><p>Пошук місць у Google Maps:</p><div id="poiLinks"></div>
       </div>
 
       <div class="card">
@@ -191,23 +191,8 @@
     </section>
 
     <!-- 5. APPS / PARTNERS & DAILY / MEDIA -->
-    <section id="tab-apps" class="tab-panel"><div class="card"><div class="card-title">Список покупок · PLN</div><form id="shoppingForm"><input id="product" required maxlength="100" placeholder="Товар"><input id="shop" required maxlength="100" placeholder="Магазин"><input id="price" type="number" min="0" max="1000000" step="0.01" required placeholder="Ціна за одиницю"><input id="qty" type="number" min="1" max="10000" step="1" value="1" required><button class="btn">Додати пропозицію</button></form><p>Ціни вводяться вручну. Порівнюйте однакові фасування.</p><input id="shoppingFilter" placeholder="Фільтр товару або магазину"><div id="shoppingList"></div><p id="shoppingTotal"></p></div>
-      <div class="card">
-        <div class="card-title">Приклади майбутніх інтеграцій (не підключені)</div>
-        <div class="list-item">
-          <div><div class="item-main">AutoHelp EU 24/7</div><div class="item-meta">Евакуатор та шиномонтаж по всій Європі</div></div>
-          <span class="badge warn">DEMO</span>
-        </div>
-        <div class="list-item">
-          <div><div class="item-main">SafeDrive Insurance</div><div class="item-meta">Страхування авто та вантажів онлайн</div></div>
-          <span class="badge warn">DEMO</span>
-        </div>
-        <div class="list-item">
-          <div><div class="item-main">EcoShop Deals</div><div class="item-meta">Щотижневі акційні каталоги супермаркетів</div></div>
-          <span class="badge warn">DEMO</span>
-        </div>
-      </div>
-
+    <section id="tab-apps" class="tab-panel"><div class="card"><div class="card-title">Список покупок · PLN</div><form id="shoppingForm"><input id="product" required maxlength="100" placeholder="Товар"><input id="shop" maxlength="100" placeholder="Магазин"><input id="price" type="number" min="0" max="1000000" step="0.01" placeholder="Ціна за одиницю"><input id="qty" type="number" min="1" max="10000" step="1" value="1" required><button class="btn">Додати товар</button></form><p>Магазин і ціна необов’язкові. Позначайте куплені товари. Ціни поки вводяться вручну.</p><input id="shoppingFilter" placeholder="Фільтр товару або магазину"><div id="shoppingList"></div><p id="shoppingTotal"></p></div>
+<div class="card"><details><summary>Рекламні пропозиції та послуги</summary><p>Платні пропозиції ще не підключені. Пошук зовнішніх послуг:</p><div id="marketLinks"></div></details></div><div class="card"><details><summary>Турист · цікаві місця</summary><div id="tourLinks"></div></details></div><div class="card"><details><summary>Допомога поблизу</summary><p>У ЄС екстрений номер <a href="tel:112">112</a>.</p><div id="safetyLinks"></div></details></div><div class="card"><details><summary>Мій гараж</summary><form id="garageForm"><input id="garageName" required placeholder="Назва авто"><input id="garageDims" placeholder="Висота, ширина, довжина, маса, ADR"><button class="btn">Зберегти авто</button></form><div id="garageList"></div><p>Профілі локальні; вантажна маршрутизація ще не підключена.</p></details></div>
       <div class="card">
         <div class="card-title">Дані авто / Фура</div>
         <div class="grid-2">
@@ -308,5 +293,5 @@
   </div>
 
   <script src="js/app.js"></script><script src="js/shopping.js"></script>
-</body>
+<script src="universal.js?v=34"></script></body>
 </html>

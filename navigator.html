@@ -13,7 +13,7 @@
   <script defer src="app.js"></script>
   <script defer src="voice.js"></script>
   <script defer src="live.js"></script>
-</head>
+<style>body.live-mode{display:block;height:100dvh;overflow:hidden}body.live-mode header,body.live-mode aside,body.live-mode .picker{display:none}body.live-mode main{height:100dvh;width:100%}body.live-mode #liveOverlay{display:block}#liveOverlay button{padding:10px}</style></head>
 <body>
   <header>
     <div class="brand"><span class="mark"></span>VEXOR<span class="os">OS</span></div>
@@ -67,9 +67,9 @@
       </a>
     </section>
     <section class="planner" aria-label="Жива навігація">
-      <h2>Live Navigation 3.3 · GPS</h2>
-      <p id="liveStatus" role="status">Побудуйте маршрут і почніть поїздку.</p>
-      <div class="row"><button id="liveStart" class="primary">Почати рух</button><button id="liveEnd" class="subtle" disabled>Завершити</button></div>
+      <h2>Live Navigation 3.4 · GPS</h2>
+      <p id="liveStatus" role="status">Натисніть START для GPS-супроводу, навіть без маршруту.</p>
+      <div class="row"><button id="liveStart" class="primary">START · 2D</button><button id="liveEnd" class="subtle" disabled>Завершити</button></div>
       <label class="wake">Слідувати за GPS<input type="checkbox" id="liveFollow" checked></label>
       <h1 id="liveSpeed">—</h1><p id="liveNext">Наступний маневр</p><p id="liveRemaining">Залишок маршруту —</p>
       <p>Пройдено: <b id="liveDistance">0 м</b> · Рух: <b id="liveMoving">0 хв</b> · Простій: <b id="liveIdle">0 хв</b> · Зупинки: <b id="liveStops">0</b></p>
@@ -113,7 +113,7 @@
     </div>
     <div id="tileWarning" role="status" hidden></div>
     <div id="coords" title="Координати центра карти"><span data-i="Crosshair"></span><span id="centerCoords"></span></div>
-  </main>
+  <div id="liveOverlay" hidden style="position:absolute;z-index:500;bottom:12px;left:12px;right:12px;background:#11151c;color:white;padding:12px;border-radius:12px"><strong id="overlaySpeed">—</strong> <span id="overlayNext"></span><p id="overlayStatus" role="status"></p><button id="overlayEnd">Завершити рух</button> <button id="overlayExit">Меню</button></div></main>
   <dialog id="settings" aria-labelledby="prefsLabel">
     <div class="row"><h2 id="prefsLabel">Налаштування</h2><button class="icon close" data-i="X" aria-label="Закрити"></button></div>
     <label class="wake">Темна карта<input id="dark" class="switch" type="checkbox" checked></label>

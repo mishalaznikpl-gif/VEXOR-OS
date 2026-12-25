@@ -44,11 +44,11 @@
           <button type="button" id="swap" class="icon" data-i="ArrowUpDown" title="Поміняти місцями" aria-label="Поміняти місцями"></button>
           <label>
             <span>Куди</span>
-            <input id="end" type="text" autocomplete="off" maxlength="240" placeholder="Місто, вулиця або місце" spellcheck="false">
+            <input id="end" type="text" autocomplete="off" maxlength="240" placeholder="Країна, місто, вулиця, номер будинку" spellcheck="false">
           </label>
         </div>
         <button class="primary" type="submit" id="build" data-i="Navigation"><span>Побудувати маршрут</span></button>
-      </form>
+      <button type="button" id="addressPick">Вибрати адресу призначення</button></form>
       <div id="status" role="status" aria-live="polite" hidden></div>
       <div id="choices" hidden></div>
       <div id="result" hidden>
@@ -136,5 +136,5 @@
     <button class="primary" data-i="Route" id="example">Заповнити приклад маршруту</button>
   </dialog>
   <noscript>Для навігатора потрібен JavaScript.</noscript>
-</body>
+<script defer src="js/offline-map.js?v=39"></script></body>
 </html>

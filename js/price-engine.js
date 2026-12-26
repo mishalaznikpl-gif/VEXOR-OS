@@ -17,7 +17,7 @@
   let offers=read('offers',[]);offers=Array.isArray(offers)?offers.filter(valid):[];
   let country='PL',currency='PLN',origin=null;
   const currencies={PL:'PLN',UA:'UAH',US:'USD',GB:'GBP',CH:'CHF',CZ:'CZK',HU:'HUF',RO:'RON',SE:'SEK',NO:'NOK',DK:'DKK',CA:'CAD',AU:'AUD',JP:'JPY',CN:'CNY',IN:'INR',TR:'TRY',BR:'BRL',MX:'MXN',KR:'KRW',DE:'EUR',FR:'EUR',IT:'EUR',ES:'EUR',PT:'EUR',NL:'EUR',BE:'EUR',AT:'EUR',SK:'EUR',FI:'EUR',IE:'EUR',GR:'EUR',LT:'EUR',LV:'EUR',EE:'EUR',HR:'EUR',SI:'EUR',LU:'EUR',MT:'EUR',CY:'EUR',BG:'EUR'};
-  let mode='open',data=[],available=[],city=String(read('city','')),limit=8,bind=-1,cacheDate='',stamp=0;
+  let mode='open',data=[],available=[],city='',limit=8,bind=-1,cacheDate='',stamp=0;
   let revision=0,queue=Promise.resolve(),started=0,loading=0,lastRetry=0,ready,active=new Map(),refreshed=new Map();
   const status=s=>{$('opStatus').textContent=s};
   const isPL=()=>mode==='open';
@@ -31,7 +31,7 @@
     if(old&&!list.includes(old))list.push(old);
     $('opCity').replaceChildren(new Option('Уся країна · '+country,''),...list.map(s=>new Option(s,s)));
     $('opCity').value=city;
-    available=data.filter(x=>x.country===country&&x.currency===currency&&(!city||x.city===city)&&!stale(x)&&(!origin||!Number($('opRadius').value)||x.point&&distance(origin,x.point)<=Number($('opRadius').value)));
+    available=data.filter(x=>x.country===country&&x.currency===currency&&!stale(x)&&origin&&x.point&&distance(origin,x.point)<=Number($('opRadius').value));
     $('opCoverage').textContent=country+' · '+currency+' · '+available.length+' / '+data.filter(x=>x.country===country&&x.currency===currency).length+' записів';
   };
   function invalidate(){
@@ -80,7 +80,7 @@
     }finally{clearTimeout(timer)}
   };
   function refresh(list=[],force=false){
-    const key=country+':'+currency+':'+list.slice().sort().join(','),rev=revision;
+    const key=revision+':'+country+':'+currency+':'+list.slice().sort().join(','),rev=revision;
     if(!isPL())return Promise.resolve();
     if(active.has(key))return active.get(key);
     if(!force && Date.now()-(refreshed.get(key)||0)<300000)return Promise.resolve();
@@ -193,7 +193,7 @@
   document.addEventListener('vexor:changed',()=>{bind=-1;$('opNote').textContent='';invalidate();showProducts()});
   function setMode(next){
     revision++;mode=next;$('opMode').value=mode;$('demoPrices').checked=mode.startsWith('demo');
-    $('opInfo').hidden=$('opRefresh').hidden=$('opCity').parentElement.hidden=$('opDays').parentElement.hidden=!isPL();
+    $('opInfo').hidden=$('opRefresh').hidden=$('opDays').parentElement.hidden=!isPL();$('opCity').parentElement.hidden=true;
     $('opNote').textContent=mode==='file'?'Імпорт JSON · лише записи до 24 годин. Файл можна додати в налаштуваннях.':
       mode.startsWith('demo')?'Умовні ціни. Вимкніть DEMO для розрахунку за спостереженнями.':'';
     bind=-1;update();
@@ -270,8 +270,8 @@
   $('opCountry').onchange=()=>{const c=$('opCountry').value.trim().toUpperCase();changeCountry(c,currencies[c]||$('opCurrency').value.trim().toUpperCase())};
   $('opCurrency').onchange=()=>changeCountry(country,$('opCurrency').value.trim().toUpperCase());
   $('opRadius').onchange=()=>{update();status(fallbackMessage())};
-  document.addEventListener('vexor:position',async e=>{origin=[e.detail.lon,e.detail.lat];update();try{const u=new URL('https://nominatim.openstreetmap.org/reverse');u.search=new URLSearchParams({lat:String(e.detail.lat),lon:String(e.detail.lon),format:'jsonv2',zoom:'3'});const r=await fetch(u,{signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error();const d=await r.json(),c=String(d.address?.country_code||'').toUpperCase();if(currencies[c])changeCountry(c,currencies[c]);else if(/^[A-Z]{2}$/.test(c)){changeCountry(c,currency);$('opCoverage').textContent='Країна '+c+' · перевірте та введіть валюту ISO вручну';}}catch{$('opCoverage').textContent+=' · країну GPS не визначено, виберіть вручну';}});
+  document.addEventListener('vexor:position',async e=>{origin=[e.detail.lon,e.detail.lat];const token=++revision;city='';$('localPriceOrigin').textContent='Локальна точка: '+e.detail.lat.toFixed(5)+', '+e.detail.lon.toFixed(5);update();try{const u=new URL('https://nominatim.openstreetmap.org/reverse');u.search=new URLSearchParams({lat:String(e.detail.lat),lon:String(e.detail.lon),format:'jsonv2',zoom:'3'});const r=await fetch(u,{signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error();const d=await r.json(),c=String(d.address?.country_code||'').toUpperCase();if(token!==revision)return;if(currencies[c])changeCountry(c,currencies[c]);else if(/^[A-Z]{2}$/.test(c)){changeCountry(c,currency);$('opCoverage').textContent='Країна '+c+' · перевірте та введіть валюту ISO вручну';}}catch{$('opCoverage').textContent+=' · країну GPS не визначено, виберіть вручну';}});
   ready=startup();
   setMode('open');
-  ready.then(()=>refresh([],true));
+  // Wait for location before automatic price refresh.
 })();

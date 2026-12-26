@@ -498,4 +498,4 @@ $('example').onclick=()=>{
 
 if (new URLSearchParams(location.search).get("embedded") === "1") { document.body.classList.add("embedded"); document.getElementById("navigatorHome").hidden = true; }
 
-if(!initialQuery && !fields.start.value.trim()) locate();
+let shared=null;try{shared=window.parent.vexorOrigin}catch{};if(shared&&valid(shared.lat,shared.lon)){assign('start',{name:'VEXOR location',point:[shared.lat,shared.lon]});if(!initialQuery&&map)map.setView([shared.lat,shared.lon],15);}else if(!initialQuery && !fields.start.value.trim()) locate();

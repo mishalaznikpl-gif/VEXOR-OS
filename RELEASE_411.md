@@ -1,0 +1,1 @@
+Local radius required for Open Prices. Nearby supermarkets independent of price coverage. Shared origin for economy and navigator initial load. Diagnostics report local status, not independent API probes. Online testing pending. No new verified prices. Imported and DEMO prices unchanged.

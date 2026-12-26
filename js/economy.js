@@ -14,7 +14,7 @@
     e.onchange=()=>{try{localStorage.setItem('vexor.economy.'+id,e.value)}catch{}reset()};
   }
   const input=id=>{const v=$(id).valueAsNumber;return Number.isFinite(v)&&v>=0?v:null};
-  const gps=()=>new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(p=>resolve([p.coords.longitude,p.coords.latitude]),reject,{timeout:8500,maximumAge:60000}));
+  const gps=()=>window.vexorOrigin?Promise.resolve([window.vexorOrigin.lon,window.vexorOrigin.lat]):new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(p=>resolve([p.coords.longitude,p.coords.latitude]),reject,{timeout:8500,maximumAge:60000}));
   const route=async (point,mode,origin)=>{
     const dest=[origin,point,origin].map(a=>a.map(v=>v.toFixed(6)).join(',')).join(';');
     const r=await fetch('https://routing.openstreetmap.de/routed-'+mode+'/route/v1/driving/'+dest+'?overview=false',{signal:AbortSignal.timeout(13000),referrerPolicy:'no-referrer'});

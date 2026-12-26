@@ -188,10 +188,10 @@
   });
   document.addEventListener('vexor:changed',()=>{bind=-1;$('opNote').textContent='';invalidate();showProducts()});
   function setMode(next){
-    revision++;mode=next;$('opMode').value=mode;$('demoPrices').checked=mode==='demo';
+    revision++;mode=next;$('opMode').value=mode;$('demoPrices').checked=mode.startsWith('demo');
     $('opInfo').hidden=$('opRefresh').hidden=$('opCity').parentElement.hidden=$('opDays').parentElement.hidden=!isPL();
     $('opNote').textContent=mode==='file'?'Імпорт JSON · лише записи до 24 годин. Файл можна додати в налаштуваннях.':
-      mode==='demo'?'Умовні ціни. Вимкніть DEMO для розрахунку за спостереженнями.':'';
+      mode.startsWith('demo')?'Умовні ціни. Вимкніть DEMO для розрахунку за спостереженнями.':'';
     bind=-1;update();
     if(isPL()){status(fallbackMessage());if($('tab-basket').classList.contains('active'))refresh(codes(),true)}
   }
@@ -210,8 +210,9 @@
     }catch{$('priceStatus').textContent='Формат неправильний. Попередні дані не змінено.'}
     e.target.value='';
   };
-  const labels={open:'Open Prices · Польща',demo:'DEMO · вигадані ціни',file:'Імпорт · власні дані'};
+  const labels={open:'Open Prices · Польща',demo:'DEMO · Польща · PLN',demoUA:'DEMO · Україна · UAH',file:'Імпорт · власні дані'};
   function offerList(){
+    if(mode==='demoUA')return (window.VEXOR_DEMO_UA||[]).map(o=>({...o,key:'demoUA:'+o.store,kind:'demo'}));
     if(mode==='demo')return (window.VEXOR_DEMO_OFFERS||[]).map(o=>({...o,key:'demo:'+o.store,kind:'demo'}));
     if(mode==='file')return offers.filter(o=>valid(o)&&o.available&&Date.now()-Date.parse(o.observedAt)<86400000)
       .map(o=>({...o,key:'file:'+o.store,kind:'file'}));
@@ -233,13 +234,13 @@
       for(const o of found){
         const t=o.kind==='open'?title(o):o.store;
         if(seen.has(t))continue;seen.add(t);
-        const b=el('span',t,'store-brand');b.title=o.kind==='open'?o.address+' · '+date(o.date):o.source||'';e.append(b);
+        const b=el('span',t,'store-brand');b.title=o.kind==='open'?o.address+' · '+date(o.date):o.source||'';if(seen.size===1)b.style.borderColor='#35b87f';e.append(b);
       }
       if(!seen.size){
         if(isPL()&&!x.code)e.append(button('Вибрати упаковку',()=>openList(x.product,index)));
         else e.textContent=isPL()&&data.some(o=>o.code===x.code)?'Немає за цим фільтром':'Немає даних';
       }
-      if(mode==='demo'&&seen.size)e.append(el('small','DEMO'));
+      if(mode.startsWith('demo')&&seen.size)e.append(el('small','DEMO'));
     });
   };
   document.querySelector('[data-tab="tab-basket"]').addEventListener('click',()=>{

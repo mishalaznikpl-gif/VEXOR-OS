@@ -245,24 +245,37 @@ document.querySelectorAll('[data-mode]').forEach(btn=>btn.onclick=()=>{
   if (recalculate) build();
 });
 
-function gps(signal) {
-  if(!navigator.geolocation)throw Error('Геолокація недоступна. Вкажіть старт вручну.');
-  return new Promise((resolve,reject)=>{
+async function gps(signal) {
+  if(!navigator.geolocation || !window.isSecureContext) throw Error('GPS потребує HTTPS і дозволу на місцеположення. Виберіть старт вручну.');
+  const attempt=high=>new Promise((resolve,reject)=>{
+    if(signal.aborted)return reject(new DOMException('Скасовано','AbortError'));
     const cancel=()=>reject(new DOMException('Скасовано','AbortError'));
     signal.addEventListener('abort',cancel,{once:true});
-    navigator.geolocation.getCurrentPosition(pos=>{
-      if(signal.aborted)return;
-      const p=[pos.coords.latitude,pos.coords.longitude];
-      if (!valid(...p))return reject(Error('Невірна позиція. Введіть старт вручну.'));
-      const accuracy=Math.ceil(pos.coords.accuracy);
-      resolve({name:'Моя позиція · ±'+accuracy+' м',point:p});
-    },e=>{
-      const msg=({1:'Доступ до геолокації заборонено.',2:'Позиція недоступна.',3:'Час пошуку позиції вичерпано.'})[e.code];
-      reject(Error((msg||'Немає даних GPS.')+' Введіть старт або виберіть його на карті.'));
-    },{enableHighAccuracy:true,maximumAge:15000,timeout:10000});
+    const done=(fn,v)=>{signal.removeEventListener('abort',cancel);fn(v)};
+    navigator.geolocation.getCurrentPosition(p=>{
+      const point=[p.coords.latitude,p.coords.longitude];
+      if(!valid(...point))return done(reject,Error('Некоректні координати'));
+      done(resolve,{name:'Моя позиція · ±'+Math.ceil(p.coords.accuracy)+' м',point});
+    },e=>done(reject,e),{enableHighAccuracy:high,maximumAge:high?15000:120000,timeout:high?15000:12000});
   });
+  try{return await attempt(true)}catch(e){if(signal.aborted)throw e;if(e.code===1)throw Error('Дозвольте геолокацію в налаштуваннях браузера та телефону.');}
+  try{return await attempt(false)}catch(e){if(signal.aborted)throw e;throw Error('GPS недоступний. Увімкніть геолокацію або виберіть точку на карті.');}
+}
+async function globalSearch(payload,signal){
+  const q=payload.q.trim();
+  const request=async url=>{const c=new AbortController();const abort=()=>c.abort();signal.addEventListener('abort',abort,{once:true});if(signal.aborted)abort();const t=setTimeout(abort,9000);try{const r=await fetch(url,{signal:c.signal,credentials:'omit',referrerPolicy:'no-referrer'});if(!r.ok)throw Error('HTTP '+r.status);return await r.json()}finally{clearTimeout(t);signal.removeEventListener('abort',abort)}};
+  const params=new URLSearchParams({q,limit:'8'});
+  const lang=(navigator.language||'uk').split('-')[0];
+  if(['en','de','fr','it'].includes(lang))params.set('lang',lang);
+  let first=[];let success=false;
+  try{const d=await request('https://photon.komoot.io/api/?'+params);success=true;first=(d.features||[]).map(f=>{const p=f.properties||{};return {name:[...new Set([p.name,[p.street,p.housenumber].filter(Boolean).join(' '),p.city,p.state,p.country].filter(Boolean))].join(', '),point:f.geometry.coordinates.slice().reverse()}}).filter(x=>x.name&&valid(...x.point));}catch(e){if(signal.aborted)throw e;}
+  if(first.length)return {items:first.slice(0,8)};
+  // Nominatim public service: only explicit searches, never autocomplete.
+  if(payload.autocomplete)return {items:[]};
+  try{const p=new URLSearchParams({q,format:'jsonv2',limit:'8','accept-language':lang});const d=await request('https://nominatim.openstreetmap.org/search?'+p);return {items:d.map(x=>({name:x.display_name,point:[Number(x.lat),Number(x.lon)]})).filter(x=>x.name&&valid(...x.point))};}catch(e){if(signal.aborted)throw e;if(success)return {items:[]};throw Error('Сервіси адрес недоступні. Виберіть точку на карті.');}
 }
 async function api(path, payload, signal) {
+  if(path==='search')return globalSearch(payload,signal);
   const ctrl = new AbortController();
   const cancel = () => ctrl.abort();
   signal.addEventListener('abort', cancel, {once:true});

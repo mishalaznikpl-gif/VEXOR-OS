@@ -6,13 +6,13 @@
   <meta name="theme-color" content="#08090C" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>VEXOR OS 3.10.0 — by Lazhnik &amp; DTZ</title>
+  <title>VEXOR OS 3.11.0 — by Lazhnik &amp; DTZ</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/svg+xml" href="public/icons/vexor-logo.svg" />
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css" crossorigin="" />
   <link rel="stylesheet" href="css/styles.css" />
   <script src="vendor/leaflet/leaflet.js" crossorigin=""></script>
-<link rel="stylesheet" href="catalog.css?v=3100"></head>
+<link rel="stylesheet" href="catalog.css?v=3110"></head>
 <body>
   <div class="app">
     <header>
@@ -22,7 +22,7 @@
         </div>
         <div class="brand-text">
           <h1>VEXOR</h1>
-          <span>OS 3.10.0 · Lazhnik &amp; D.T.Z.</span>
+          <span>OS 3.11.0 · Lazhnik &amp; D.T.Z.</span>
         </div>
       </div>
 
@@ -95,7 +95,7 @@
           <span>2D-Карта руху</span>
           
         </div>
-        <iframe id="integratedNavigator" title="GPS та планування маршруту" allow="geolocation; microphone" data-src="navigator.html?embedded=1&amp;v=3100"></iframe><p>Пошук місць у Google Maps:</p><div id="poiLinks"></div>
+        <iframe id="integratedNavigator" title="GPS та планування маршруту" allow="geolocation; microphone" data-src="navigator.html?embedded=1&amp;v=3110"></iframe><p>Пошук місць у Google Maps:</p><div id="poiLinks"></div>
       </div>
 
       <div class="card">
@@ -195,7 +195,7 @@
 <div class="price-head"><strong id="basketMode" role="status"></strong>
 <button class="btn btn-outline btn-sm" type="button" id="opRefresh">Оновити ціни</button></div>
 <div class="price-prefs">
-<label>Джерело<select id="opMode"><option value="open">Open Prices</option><option value="file">Свій файл</option><option value="demo">DEMO</option></select></label>
+<label>Джерело<select id="opMode"><option value="open">Open Prices</option><option value="file">Свій файл</option><option value="demo">DEMO · Польща</option><option value="demoUA">DEMO · Україна</option></select></label>
 <label>Місто<select id="opCity"><option value="">Уся Польща</option></select></label>
 <label>Період<select id="opDays" title="Вік спостереження за календарем Польщі"><option value="1">Сьогодні</option><option value="7">7 днів</option><option value="30" selected>30 днів</option></select></label>
 </div>
@@ -231,7 +231,7 @@
     </section>
 
     <!-- 6. SETTINGS & ACCESSIBILITY -->
-    <section id="tab-settings" class="tab-panel"><div class="card"><div class="card-title">Джерела цін</div><p><label><input type="checkbox" id="demoPrices"> DEMO: умовні тестові ціни, не реальні пропозиції</label></p><details><summary>Імпорт власних пропозицій (JSON)</summary><input type="file" id="priceFile" accept=".json,application/json"><a href="price-format.json" download>Шаблон формату</a><p id="priceStatus" role="status"></p></details><p>Open Prices · Польща: після відкриття кошика запитуються останні записи. Для уточнення цін надсилаються штрихкоди, не координати чи кількість. Імпорт і DEMO обираються окремо в кошику.</p><a href="data/pl.json" download>Вихідні дані для офлайн-режиму · ODbL</a></div><div class="card"><div class="card-title">Офлайн-карти</div><select id="offlineScope"><option>Місцевість</option><option>Місто</option><option>Країна</option></select><input id="offlineName" placeholder="Назва місцевості, міста або країни"><button class="btn" id="offlineDownload">Завантажити карту</button><p id="offlineStatus"></p><p>Підтримується імпорт власної карти GeoJSON. Масове завантаження стандартних тайлів OSM не дозволено.</p><input type="file" id="offlineFile" accept=".geojson,.json"><button id="offlineDelete" class="btn">Видалити офлайн-карту</button><p>Офлайн: збережена геометрія та GPS; новий маршрут потребує мережі.</p></div><div class="card"><div class="card-title">Транспортні тарифи</div><label>Пальне PLN/л<input id="fuelPrice" type="number" min="0" step="0.01" placeholder="Введіть актуальну ціну"></label><label>Квиток в один бік PLN<input id="ticketPrice" type="number" min="0" step="0.01" placeholder="Введіть тариф"></label></div>
+    <section id="tab-settings" class="tab-panel"><div class="card"><div class="card-title">Оновлення VEXOR OS</div><p>Встановлена версія: <strong>3.11.0</strong></p><p id="updateStatus" role="status">Перевірте наявність нової версії.</p><button type="button" class="btn btn-outline" id="checkUpdate">Перевірити оновлення</button> <button type="button" class="btn" id="applyUpdate" disabled>Оновитися до останньої версії</button><p>Кошик і налаштування зберігаються.</p></div><div class="card"><div class="card-title">Джерела цін</div><p><label><input type="checkbox" id="demoPrices"> DEMO: умовні тестові ціни, не реальні пропозиції</label></p><details><summary>Імпорт власних пропозицій (JSON)</summary><input type="file" id="priceFile" accept=".json,application/json"><a href="price-format.json" download>Шаблон формату</a><p id="priceStatus" role="status"></p></details><p>Open Prices · Польща: після відкриття кошика запитуються останні записи. Для уточнення цін надсилаються штрихкоди, не координати чи кількість. Імпорт і DEMO обираються окремо в кошику.</p><a href="data/pl.json" download>Вихідні дані для офлайн-режиму · ODbL</a></div><div class="card"><div class="card-title">Офлайн-карти</div><select id="offlineScope"><option>Місцевість</option><option>Місто</option><option>Країна</option></select><input id="offlineName" placeholder="Назва місцевості, міста або країни"><button class="btn" id="offlineDownload">Завантажити карту</button><p id="offlineStatus"></p><p>Підтримується імпорт власної карти GeoJSON. Масове завантаження стандартних тайлів OSM не дозволено.</p><input type="file" id="offlineFile" accept=".geojson,.json"><button id="offlineDelete" class="btn">Видалити офлайн-карту</button><p>Офлайн: збережена геометрія та GPS; новий маршрут потребує мережі.</p></div><div class="card"><div class="card-title">Транспортні тарифи</div><label>Пальне PLN/л<input id="fuelPrice" type="number" min="0" step="0.01" placeholder="Введіть актуальну ціну"></label><label>Квиток в один бік PLN<input id="ticketPrice" type="number" min="0" step="0.01" placeholder="Введіть тариф"></label></div>
       <div class="card">
         <div class="card-title">Доступність (вади зору / слуху / руху)</div>
         <div class="toggle-row">
@@ -313,6 +313,6 @@
   </div>
 
   <dialog id="pickDialog"><form id="pickForm" autocomplete="off"><h3 id="pickName"></h3><span id="pickCode"></span><label>Кількість (необов’язково)<input id="pickQty" type="number" min="0.001" max="10000" step="any" placeholder="Не вказано"></label><label>Одиниця<select id="pickUnit"><option>кг</option><option>шт.</option><option>л</option><option>г</option><option>мл</option><option>уп.</option></select></label><label>Пріоритет<select id="pickPriority"><option value="main">Основний</option><option value="extra">Додатковий</option></select></label><button id="pickApply" class="btn">Додати до кошика</button><button type="button" id="pickCancel">Скасувати</button></form></dialog>
-<script src="js/app.js"></script><script src="js/shopping.js?v=3100"></script><script src="js/catalog-data.js?v=3100"></script><script src="js/catalog.js?v=3100"></script>
-<script src="js/catalog-world.js?v=3100"></script><script src="js/demo-prices.js?v=3100"></script><script src="js/open-prices.js?v=3100"></script><script src="js/price-engine.js?v=3100"></script><script src="universal.js?v=3100"></script><script src="js/economy.js?v=3100"></script><script src="js/offline.js?v=3100"></script></body>
+<script src="js/app.js"></script><script src="js/shopping.js?v=3110"></script><script src="js/catalog-data.js?v=3110"></script><script src="js/catalog.js?v=3110"></script>
+<script src="js/catalog-world.js?v=3110"></script><script src="js/demo-prices.js?v=3110"></script><script src="js/open-prices.js?v=3110"></script><script src="js/price-engine.js?v=3110"></script><script src="universal.js?v=3110"></script><script src="js/economy.js?v=3110"></script><script src="js/offline.js?v=3110"></script><script src="js/update.js?v=3110"></script></body>
 </html>

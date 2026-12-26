@@ -101,7 +101,7 @@
           '. За фільтрами: '+available.length+'. Дата ціни — в деталях.');
       }catch(e){
         if(rev===revision){
-          status((e.message==='limit'?'Ліміт запитів. Спробуйте пізніше. ':'Не вдалося оновити онлайн. ')+fallbackMessage());
+          status((e.message==='limit'?'Ліміт запитів. Спробуйте пізніше. ':'Не вдалося оновити онлайн ('+String(e.message||e.name)+'). ')+fallbackMessage());
         }
       }finally{loading--;$('opRefresh').disabled=loading>0}
     }).finally(()=>active.delete(key));
@@ -259,4 +259,5 @@
   window.vexorPrices={mode:()=>mode,rows,labels,openList,refresh,day:date,ready:()=>ready,check:()=>isPL()?refresh(codes()):Promise.resolve()};
   ready=startup();
   setMode('open');
+  ready.then(()=>refresh([],true));
 })();

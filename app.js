@@ -56,7 +56,7 @@ const selected = {start:null, end:null};
 const pins = {start:null, end:null};
 const profiles = {car:'driving',foot:'walking',bike:'bicycling'};
 const state = {mode:'car', pick:'start', job:null, result:null};
-const initial = [50.262, 19.024]; // Map view only, never a starting position.
+const initial = [0, 0]; // Map view only, never a starting position.
 let map, tiles, line, stepDot, selectionTimer;
 const cache = new Map();
 
@@ -92,7 +92,7 @@ function initMap() {
     document.querySelectorAll('.map-tools, #picker, #coords').forEach(e => e.hidden = true);
     return;
   }
-  map = L.map('map',{zoomControl:false, zoomAnimation:false, attributionControl:false, minZoom:2, maxZoom:19, worldCopyJump:true}).setView(initial,13);
+  map = L.map('map',{zoomControl:false, zoomAnimation:false, attributionControl:false, minZoom:2, maxZoom:19, worldCopyJump:true}).setView(initial,2);
   L.control.attribution({prefix:false}).addTo(map);
   tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
     maxZoom:19, updateWhenIdle:true, keepBuffer:1,
@@ -497,3 +497,5 @@ $('example').onclick=()=>{
 };
 
 if (new URLSearchParams(location.search).get("embedded") === "1") { document.body.classList.add("embedded"); document.getElementById("navigatorHome").hidden = true; }
+
+if(!initialQuery && !fields.start.value.trim()) locate();

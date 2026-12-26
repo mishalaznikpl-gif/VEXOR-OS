@@ -1,0 +1,1 @@
+VEXOR 4.1.2 — catalog-driven search; automatic candidate lookup; package conversion; route without prices. Open Prices observations only. No live API verification. Up to 20 generic items and 200 candidate codes per refresh; limited aliases and package formats. Generic matches are candidates, not verified equivalents.

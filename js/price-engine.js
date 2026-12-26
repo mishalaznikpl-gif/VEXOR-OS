@@ -190,7 +190,7 @@
     $('opProducts').open=false;bind=-1;$('opNote').textContent='У кошику: '+e.detail.name;
     if(isPL()&&$('tab-basket').classList.contains('active'))refresh(codes());
   });
-  document.addEventListener('vexor:changed',()=>{bind=-1;$('opNote').textContent='';invalidate();showProducts()});
+  document.addEventListener('vexor:changed',()=>{bind=-1;$('opNote').textContent='';invalidate();showProducts();schedule()});
   function setMode(next){
     revision++;mode=next;$('opMode').value=mode;$('demoPrices').checked=mode.startsWith('demo');
     $('opInfo').hidden=$('opRefresh').hidden=$('opDays').parentElement.hidden=!isPL();$('opCity').parentElement.hidden=true;
@@ -203,7 +203,7 @@
   $('demoPrices').onchange=()=>setMode($('demoPrices').checked?'demo':'open');
   $('opDays').onchange=()=>{update();status(fallbackMessage())};
   $('opCity').onchange=()=>{city=$('opCity').value;write('city',city);update();status(fallbackMessage())};
-  $('opRefresh').onclick=()=>refresh(codes(),true);
+  $('opRefresh').onclick=()=>autoSearch(true);
   $('priceFile').onchange=async e=>{
     try{
       const f=e.target.files[0];if(!f||f.size>5000000)throw Error();
@@ -224,11 +224,22 @@
   }
   const match=(x,o)=>o.kind==='open'?x.code===o.code&&x.unit==='шт.':!x.code&&norm(x.product)===norm(o.product)&&x.unit===o.unit;
   function rows(x,offers){
-    const found=offers.filter(o=>match(x,o));
+    const found=offers.flatMap(o=>{
+      if(match(x,o))return [o];
+      if(o.kind!=='open'||x.code||!catalogMatch(x.product,o))return [];
+      const m=String(o.pack||'').trim().match(/^(\d+(?:[.,]\d+)?)\s*(kg|g|ml|cl|l|szt\.?|pcs?)$/i);
+      if(!m)return [];
+      const u=m[2].toLowerCase(), n=Number(m[1].replace(',','.'));
+      const scale={kg:['mass',1000],g:['mass',1],l:['volume',1000],cl:['volume',10],ml:['volume',1],szt:['count',1],'szt.':['count',1],pc:['count',1],pcs:['count',1]};
+      const a=scale[u],b=scale[{'кг':'kg','г':'g','л':'l','мл':'ml','шт.':'pcs'}[x.unit]];
+      if(!a||!b||a[0]!==b[0]||!(n>0)||!(x.qty>0))return [];
+      const packCount=Math.ceil(x.qty*b[1]/(n*a[1])-1e-10);
+      return [{...o,price:o.price*b[1]/(n*a[1]),purchaseTotal:Math.round(packCount*o.price*100),packCount,packPrice:o.price}];
+    });
     if(mode==='file'&&!x.code&&x.shop&&Number.isFinite(x.price)&&x.price>=0)found.push({product:x.product,unit:x.unit,key:'manual:'+x.shop,store:x.shop,price:x.price,kind:'manual'});
-    return found.sort(sort);
+    return found.sort((a,b)=>(a.purchaseTotal??a.price*x.qty*100)-(b.purchaseTotal??b.price*x.qty*100)||sort(a,b));
   }
-  window.vexorStoreNames=x=>isPL()?matching(x).map(title).join(' '):'';
+  window.vexorStoreNames=x=>isPL()?rows(x,offerList()).map(title).join(' '):'';
   window.vexorRank=()=>{
     const basket=window.vexorBasket(),offers=offerList();
     $('basketMode').textContent=labels[mode];
@@ -241,14 +252,14 @@
         const b=el('span',t,'store-brand');b.title=o.kind==='open'?o.address+' · '+date(o.date):o.source||'';if(seen.size===1)b.style.borderColor='#35b87f';e.append(b);
       }
       if(!seen.size){
-        if(isPL()&&!x.code)e.append(button('Вибрати упаковку',()=>openList(x.product,index)));
+        if(isPL()&&!x.code)e.textContent=searching?'Пошук місцевих цін…':'Ціна недоступна';
         else e.textContent=isPL()&&data.some(o=>o.code===x.code)?'Немає за цим фільтром':'Немає даних';
       }
       if(mode.startsWith('demo')&&seen.size)e.append(el('small','DEMO'));
     });
   };
   document.querySelector('[data-tab="tab-basket"]').addEventListener('click',()=>{
-    if(isPL()){merge([]);window.vexorRender?.();showProducts();refresh(codes())}
+    if(isPL()){merge([]);window.vexorRender?.();showProducts();schedule()}
   });
   window.vexorOffers=offerList;
   // The explicit archive age is checked even when returning to a long-running tab.
@@ -260,17 +271,48 @@
     }
   });
   document.addEventListener('vexor:typedcode',()=>{if(isPL())refresh(codes())});
-  window.vexorPrices={currency:()=>mode==='demoUA'?'UAH':mode==='open'?currency:'PLN',mode:()=>mode,rows,labels,openList,refresh,day:date,ready:()=>ready,check:()=>isPL()?refresh(codes()):Promise.resolve()};
+  window.vexorPrices={currency:()=>mode==='demoUA'?'UAH':mode==='open'?currency:'PLN',mode:()=>mode,rows,labels,openList,refresh,day:date,ready:()=>ready,check:()=>isPL()?autoSearch():Promise.resolve()};
 
   async function searchWorld(q){
     const root=$('opWorldResults');root.textContent='Пошук точних упаковок…';
     try{const u=new URL('https://world.openfoodfacts.org/cgi/search.pl');u.search=new URLSearchParams({search_terms:q,search_simple:'1',action:'process',json:'1',page_size:'12',fields:'code,product_name,brands,quantity'});const r=await fetch(u,{signal:AbortSignal.timeout(12000)});if(!r.ok)throw Error('HTTP '+r.status);const d=await r.json();root.replaceChildren();for(const x of (d.products||[]).filter(x=>isCode(x.code)&&x.product_name)){const a=el('div',null,'op-line');a.append(el('strong',[x.product_name,x.brands,x.quantity,x.code].filter(Boolean).join(' · ')),button('Перевірити ціну',async()=>{await refresh([x.code],true);$('opSearch').value=x.code;showProducts();}),button('Вибрати упаковку',()=>window.vexorPick(x.product_name,'шт.',bind,x.code,x.quantity||'')));root.append(a)}if(!root.children.length)root.textContent='Упаковок не знайдено.';}catch(e){root.textContent='Світовий каталог недоступний: '+e.message;}
   }
-  function changeCountry(c,m){if(!/^[A-Z]{2}$/.test(c)||!/^[A-Z]{3}$/.test(m))return;revision++;country=c;currency=m;city='';$('opCountry').value=c;$('opCurrency').value=m;labels.open='Open Prices · '+c+' · '+m;update();if(isPL())refresh(codes(),true);}
+  function changeCountry(c,m){if(!/^[A-Z]{2}$/.test(c)||!/^[A-Z]{3}$/.test(m))return;revision++;country=c;currency=m;city='';$('opCountry').value=c;$('opCurrency').value=m;labels.open='Open Prices · '+c+' · '+m;update();if(isPL())schedule();}
   $('opCountry').onchange=()=>{const c=$('opCountry').value.trim().toUpperCase();changeCountry(c,currencies[c]||$('opCurrency').value.trim().toUpperCase())};
   $('opCurrency').onchange=()=>changeCountry(country,$('opCurrency').value.trim().toUpperCase());
-  $('opRadius').onchange=()=>{update();status(fallbackMessage())};
+  $('opRadius').onchange=()=>{update();status(fallbackMessage());schedule()};
   document.addEventListener('vexor:position',async e=>{origin=[e.detail.lon,e.detail.lat];const token=++revision;city='';$('localPriceOrigin').textContent='Локальна точка: '+e.detail.lat.toFixed(5)+', '+e.detail.lon.toFixed(5);update();try{const u=new URL('https://nominatim.openstreetmap.org/reverse');u.search=new URLSearchParams({lat:String(e.detail.lat),lon:String(e.detail.lon),format:'jsonv2',zoom:'3'});const r=await fetch(u,{signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error();const d=await r.json(),c=String(d.address?.country_code||'').toUpperCase();if(token!==revision)return;if(currencies[c])changeCountry(c,currencies[c]);else if(/^[A-Z]{2}$/.test(c)){changeCountry(c,currency);$('opCoverage').textContent='Країна '+c+' · перевірте та введіть валюту ISO вручну';}}catch{$('opCoverage').textContent+=' · країну GPS не визначено, виберіть вручну';}});
+  function catalogMatch(q,o){
+    const hay=norm(o.name), tags=norm((o.tags||[]).join(' '));
+    const words=norm(q).split(/\s+/).filter(Boolean);
+    if(!words.length)return false;
+    return words.every(w=>hay.includes(w)||terms.some(([u,s])=>w.startsWith(u)&&s.split(' ').some(t=>hay.includes(t)||tags.split(/[^a-z]+/).includes(t))));
+  }
+  let searching=false,autoJob=null,autoTimer,autoKey='',autoTime=0;
+  const lookupCache=new Map();
+  function schedule(){clearTimeout(autoTimer);autoTimer=setTimeout(()=>autoSearch(),450)}
+  async function autoSearch(force=false){
+    if(!isPL()||!origin)return;
+    const basket=window.vexorBasket().filter(x=>!x.done), key=revision+':'+JSON.stringify(basket.map(x=>[x.product,x.code]));
+    if(autoJob){await autoJob;if(key!==autoKey)return autoSearch(force);return;}
+    if(!force&&key===autoKey&&Date.now()-autoTime<300000)return;
+    autoKey=key;const rev=revision;searching=true;window.vexorRank?.();
+    autoJob=(async()=>{const found=new Set(codes());let errors=0;
+      for(const x of basket.filter(x=>!x.code).slice(0,20)){
+        if(rev!==revision)return;
+        const q=norm(x.product), aliases=terms.find(([u])=>q.startsWith(u));
+        const term=country==='PL'&&aliases?aliases[1].split(' ')[0]:x.product;
+        for(const o of data)if(catalogMatch(x.product,o))found.add(o.code);
+        try{const k=country+':'+term;let products=lookupCache.get(k);if(!products){
+          const u=new URL('https://world.openfoodfacts.org/cgi/search.pl');u.search=new URLSearchParams({search_terms:term,search_simple:'1',action:'process',json:'1',page_size:'30',fields:'code,product_name,brands,quantity,categories_tags'});
+          const r=await fetch(u,{signal:AbortSignal.timeout(12000)});if(!r.ok)throw Error('HTTP '+r.status);products=(await r.json()).products||[];lookupCache.set(k,products);await wait(1000);}
+          for(const o of products)if(isCode(o.code)&&catalogMatch(x.product,{name:o.product_name,tags:o.categories_tags}))found.add(o.code);
+        }catch(e){errors++;console.warn('VEXOR catalog lookup',term,e.message)}
+      }
+      if(rev!==revision)return;
+      await refresh([...found].slice(0,200),force);if(rev===revision){autoTime=Date.now();$('opStatus').textContent+=' · Каталог: '+found.size+' кодів; помилок пошуку: '+errors;}
+    })();try{await autoJob}finally{autoJob=null;searching=false;window.vexorRank?.()}
+  }
   ready=startup();
   setMode('open');
   // Wait for location before automatic price refresh.

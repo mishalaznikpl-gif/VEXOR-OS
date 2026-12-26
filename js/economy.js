@@ -25,7 +25,7 @@
   };
   function navigate(point){
     const frame=$('integratedNavigator');
-    frame.src='navigator.html?embedded=1&v=4120&q='+encodeURIComponent(point.slice().reverse().join(','));
+    frame.src='navigator.html?embedded=1&v=4130&q='+encodeURIComponent(point.slice().reverse().join(','));
     document.querySelector('[data-tab=tab-map]').click();
     frame.scrollIntoView({block:'start'});
   }

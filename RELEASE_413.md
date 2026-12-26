@@ -1,0 +1,1 @@
+4.1.3: ISO country selector (249 entries), manual city/address lookup via Nominatim, shared origin, 100 km radius, cached dataset filter diagnostics. No new price providers. Online tests pending. Currency mapping remains partial; manual ISO currency available.

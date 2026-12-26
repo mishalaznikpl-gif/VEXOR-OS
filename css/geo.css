@@ -1,0 +1,42 @@
+.geo-detail{display:grid;gap:4px;min-width:0;line-height:1.45;overflow-wrap:anywhere;text-align:start}
+.geo-detail small{font-size:.79rem;line-height:1.5;color:var(--muted,#a8b5c5);font-variant-numeric:tabular-nums}
+.geo-detail a{color:var(--accent,#66c7ed);text-underline-offset:3px}
+.geo-card{padding:14px 0;border-bottom:1px solid var(--border,#364358);font-size:.93rem}
+.geo-head,.geo-actions{display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:wrap}
+.geo-head strong{font-size:1.03rem;flex:1;min-width:105px}
+.geo-head span{white-space:nowrap;color:var(--accent,#5dcab8);font-weight:600}
+.geo-actions{margin-top:7px;justify-content:flex-end}
+.geo-actions .btn{flex:1 1 auto;padding:9px 13px;font-size:.86rem;min-height:40px;width:auto;line-height:1.24}
+.geo-actions .btn-outline{background:transparent;color:var(--accent,#38bdf8);border:1px solid var(--border,#485368)}
+#globalResults,#localShopList{max-height:min(65dvh,620px);overflow-y:auto;scrollbar-width:thin}
+#globalMap .leaflet-popup-content-wrapper,#globalMap .leaflet-popup-tip,#map .leaflet-popup-content-wrapper,#map .leaflet-popup-tip{background:#161f2b;color:#eaf1f8}
+.leaflet-popup-content .geo-card{border:0;padding:0}
+.leaflet-popup-content .geo-detail{color:#eaf1f8;--accent:#56c7e9;--muted:#c0ccda}
+.leaflet-popup-content .geo-detail a{color:#71d4fb}
+.leaflet-popup-content .geo-actions button{margin:0}
+#stopInfo:not([hidden]){display:grid;gap:7px;border-inline-start:3px solid #b5fa55;padding:7px 12px;margin:10px 0;background:var(--block,#222d38);border-radius:0 10px 10px 0;font-size:13px}
+#stopInfo .geo-focus{height:auto;text-align:start;background:none;color:var(--lime,#b5fa55);padding:3px 0;font-size:14px;font-weight:700;white-space:normal;overflow-wrap:anywhere}
+#stopInfo .geo-detail a{color:#75d3f0}
+#stopInfo .geo-detail small{font-size:12px}
+#coords{max-width:95%;font-variant-numeric:tabular-nums}
+.economy-result .geo-detail{margin:10px 0}
+#globalResults .geo-card:last-child,#localShopList .geo-card:last-child{border:0}
+@media(max-width:480px){.geo-actions .btn{padding:10px;font-size:.85rem}.geo-card{padding:11px 0}.geo-head{gap:4px}}
+
+.geo-pending{display:flex;justify-content:space-between;align-items:center;gap:8px;line-height:1.45;padding:10px 0;border-top:1px solid var(--border,#364358);font-size:.92rem}
+.geo-pending span{overflow-wrap:anywhere;min-width:0}
+.geo-pending .btn{flex:none;width:auto;min-height:40px}
+.geo-detail .geo-actions button{margin:0}
+#coords[data-pin]{display:flex;flex-wrap:nowrap;white-space:nowrap;cursor:default}
+#coords[data-pin] #coordCaption{color:var(--lime,#b5fa55);font-weight:800}
+@media(max-width:760px){
+  #coords[data-pin]{display:flex;left:8px;bottom:22px;gap:6px;padding:6px 9px;border-radius:9px;font-size:11.5px}
+  #coords[data-pin] svg{display:none}
+  #stopInfo:not([hidden]){margin-top:7px;line-height:1.28;padding-block:6px}
+  #stopInfo .geo-detail{gap:2px}
+  #stopInfo .geo-detail small{font-size:11.5px}
+  #stopInfo .geo-focus{font-size:13px}
+}
+#globalMap .leaflet-popup-content{margin:12px 19px 12px 14px;min-width:145px}
+#globalMap .leaflet-popup-content .geo-detail{gap:3px}
+#globalMap .leaflet-container a.leaflet-popup-close-button{color:white}

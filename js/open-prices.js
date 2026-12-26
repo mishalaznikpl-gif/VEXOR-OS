@@ -22,7 +22,7 @@
     const name=str(p.product_name)||str(o.product_name)||str(p.brands)||('Код '+code);
     return clean({country:String(l.osm_address_country_code).toUpperCase(),currency:o.currency,id:o.id,code,name,brand:str(p.brands),pack:str(p.quantity),
       tags:(Array.isArray(p.categories_tags)?p.categories_tags:[]).filter(s=>typeof s==='string'&&s.startsWith('en:')).slice(-16),
-      store:str(l.osm_name)||str(l.osm_brand), branch:o.location_id, address:str(l.osm_display_name), city:str(l.osm_address_city)||str(l.osm_address_town)||str(l.osm_address_village)||str(l.osm_name),
+      store:str(l.osm_name)||str(l.osm_brand), branch:o.location_id, osmKey:window.VexorGeo.key(l.osm_type,l.osm_id), address:str(l.osm_display_name), city:str(l.osm_address_city)||str(l.osm_address_town)||str(l.osm_address_village)||str(l.osm_name),
       point:position([l.osm_lon,l.osm_lat]), date:o.date, price:o.price});
   }
   function clean(x) {
@@ -31,7 +31,7 @@
        x.price>1000000 || !/^\d{4}-\d\d-\d\d$/.test(x.date) || !Number.isFinite(Date.parse(x.date)) ||
        new Date(x.date).toISOString().slice(0,10)!==x.date || x.date>today()) return null;
     return {country:x.country||'PL',currency:x.currency||'PLN',id:x.id,code:String(x.code),name:str(x.name),brand:str(x.brand),pack:str(x.pack),
-      tags:Array.isArray(x.tags)?x.tags.slice(0,16).map(str):[],store:str(x.store),branch:x.branch,address:str(x.address),
+      tags:Array.isArray(x.tags)?x.tags.slice(0,16).map(str):[],store:str(x.store),branch:x.branch,osmKey:window.VexorGeo.osm(x.osmKey),address:str(x.address),
       city:str(x.city),point:position(x.point),date:x.date,price:x.price};
   }
   const link=id=>'https://prices.openfoodfacts.org/api/v1/prices/'+id;

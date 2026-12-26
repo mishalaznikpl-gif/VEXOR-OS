@@ -10,7 +10,9 @@
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
   <link rel="stylesheet" href="styles.css">
   <script defer src="vendor/leaflet/leaflet.js"></script>
-  <script defer src="app.js?v=4130"></script>
+  <link rel="stylesheet" href="css/geo.css?v=4140">
+  <script defer src="js/geo.js?v=4140"></script>
+  <script defer src="app.js?v=4140"></script>
   <script defer src="voice.js"></script>
   <script defer src="live.js"></script>
 <style>body.live-mode{display:block;height:100dvh;overflow:hidden}body.live-mode header,body.live-mode aside,body.live-mode .picker{display:none}body.live-mode main{height:100dvh;width:100%}body.live-mode #liveOverlay{display:block}#liveOverlay button{padding:10px}</style></head>
@@ -47,6 +49,7 @@
             <input id="end" type="text" autocomplete="off" maxlength="240" placeholder="Країна, місто, вулиця, номер будинку" spellcheck="false">
           </label>
         </div>
+        <div id="stopInfo" hidden></div>
         <button class="primary" type="submit" id="build" data-i="Navigation"><span>Побудувати маршрут</span></button>
       <button type="button" id="addressPick">Вибрати адресу призначення</button></form>
       <div id="status" role="status" aria-live="polite" hidden></div>
@@ -112,7 +115,7 @@
       <button id="pickStart" aria-pressed="true">Старт</button><button id="pickEnd" aria-pressed="false">Фініш</button>
     </div>
     <div id="tileWarning" role="status" hidden></div>
-    <div id="coords" title="Координати центра карти"><span data-i="Crosshair"></span><span id="centerCoords"></span></div>
+    <div id="coords" title="Координати центра карти"><span data-i="Crosshair"></span><span id="coordCaption">Центр</span><span id="centerCoords"></span></div>
   <div id="liveOverlay" hidden style="position:absolute;z-index:500;bottom:12px;left:12px;right:12px;background:#11151c;color:white;padding:12px;border-radius:12px"><strong id="overlaySpeed">—</strong> <span id="overlayNext"></span><p id="overlayStatus" role="status"></p><button id="overlayEnd">Завершити рух</button> <button id="overlayExit">Меню</button></div></main>
   <dialog id="settings" aria-labelledby="prefsLabel">
     <div class="row"><h2 id="prefsLabel">Налаштування</h2><button class="icon close" data-i="X" aria-label="Закрити"></button></div>
@@ -136,5 +139,5 @@
     <button class="primary" data-i="Route" id="example">Заповнити приклад маршруту</button>
   </dialog>
   <noscript>Для навігатора потрібен JavaScript.</noscript>
-<script defer src="js/offline-map.js?v=4130"></script><script defer src="js/address-suggest.js?v=4130"></script></body>
+<script defer src="js/offline-map.js?v=4140"></script><script defer src="js/address-suggest.js?v=4140"></script></body>
 </html>

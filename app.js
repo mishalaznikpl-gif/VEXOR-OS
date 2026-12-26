@@ -107,7 +107,7 @@ function initMap() {
   window.addEventListener('online',()=>tiles.redraw());
   const coords = () => {
     const {lat,lng} = map.getCenter().wrap();
-    $('centerCoords').textContent = Math.abs(lat).toFixed(4)+'° '+(lat<0?'S':'N')+'   '+Math.abs(lng).toFixed(4)+'° '+(lng<0?'W':'E');
+    if(!$('coords').dataset.pin)$('centerCoords').textContent=fmtPoint([lat,lng]);
   };
   map.on('moveend',coords);
   coords();
@@ -181,7 +181,38 @@ function assign(key, place, typed='') {
     marker.append(el('span',key==='start'?'A':'B'));
     const divIcon=L.divIcon({html:marker,className:'point '+key,iconSize:[34,34],iconAnchor:[17,39],popupAnchor:[0,-38]});
     pins[key]=L.marker(place.point,{icon:divIcon,title:place.name,alt:key==='start'?'Старт':'Фініш'})
-      .addTo(map).bindPopup(el('span',place.name));
+      .addTo(map).bindPopup(place.poi?window.VexorGeo.detail(place.poi,el('div')):el('span',place.name));
+  }
+  if(key==='end'&&!place?.poi)try{
+    if(window.frameElement?.id==='integratedNavigator')window.parent.vexorBranchTest=null;
+  }catch{}
+  const panel=$('stopInfo');
+  panel.replaceChildren();
+  for(const k of ['start','end']){
+    const b=selected[k]?.poi;
+    if(!b)continue;
+    const row=el('div');
+    const label=el('button',(k==='end'?'B · ':'A · ')+b.name,'geo-focus');
+    label.type='button';label.title='Наблизити точку на карті';
+    label.onclick=()=>{if(map){map.setView(selected[k].point,18,{animate:false});if(!isMobile())pins[k].openPopup();if(isMobile())$('map').scrollIntoView({block:'center'})}};
+    row.append(label);
+    window.VexorGeo.detail(b,row,false);panel.append(row);
+  }
+  panel.hidden=!panel.childElementCount;
+  // The viewport may move to fit the line; never present its center as the selected shop.
+  const pinned=selected.end?.poi?'end':selected.start?.poi?'start':null;
+  const coords=$('coords');
+  if(pinned){
+    const place=selected[pinned];
+    coords.dataset.pin=pinned;
+    $('coordCaption').textContent=pinned==='end'?'B':'A';
+    $('centerCoords').textContent=fmtPoint(place.point);
+    coords.title=(pinned==='end'?'Фініш':'Старт')+' · '+place.name;
+  }else{
+    delete coords.dataset.pin;
+    $('coordCaption').textContent='Центр';
+    if(map){const p=map.getCenter().wrap();$('centerCoords').textContent=fmtPoint([p.lat,p.lng])}
+    coords.title='Координати центра карти';
   }
   googleLink();
 }
@@ -304,7 +335,13 @@ async function api(path, payload, signal) {
     if(data.code!=='Ok'||!r||!r.distance) throw Error('Маршрут не знайдено.');
     const line=r.geometry.coordinates.map(p=>p.slice().reverse());
     if(line.length<2||!line.every(p=>valid(...p))) throw Error('Некоректний маршрут.');
-    return {line,duration:r.duration,distance:r.distance,steps:r.legs.flatMap(l=>(l.steps||[]).map(s=>({type:s.maneuver.type,modifier:s.maneuver.modifier||'',exit:s.maneuver.exit,name:s.name||'',distance:s.distance,point:s.maneuver.location.slice().reverse()})))};
+    const gap=(arr,p)=>window.VexorGeo.meters({lat:arr[0],lon:arr[1]},{lat:p[0],lon:p[1]});
+    const offsets=[gap(line[0],payload.start),gap(line.at(-1),payload.end)];
+    if(Array.isArray(data.waypoints)&&data.waypoints.length===2){
+      [payload.start,payload.end].forEach((a,i)=>{offsets[i]=Math.max(offsets[i],window.VexorGeo.gap({lat:a[0],lon:a[1]},data.waypoints[i]))});
+    }
+    if(offsets.some(m=>m>100))throw Error('Маршрут віддалений від вибраної точки більш ніж на 100 м. Перевірте вхід або змініть спосіб пересування. Маркери не змінено.');
+    return {line,offsets,duration:r.duration,distance:r.distance,steps:r.legs.flatMap(l=>(l.steps||[]).map(s=>({type:s.maneuver.type,modifier:s.maneuver.modifier||'',exit:s.maneuver.exit,name:s.name||'',distance:s.distance,point:s.maneuver.location.slice().reverse()})))};
   } catch(e) {
     if(signal.aborted) throw e;
     if(ctrl.signal.aborted) throw Error('Час очікування вичерпано.');
@@ -383,7 +420,7 @@ function locate() {
     if(signal.aborted)return;
     assign('start',place);
     autoPick();
-    if(map)map.setView(place.point,15,{animate:false});
+    if(selected.end)fitPoints();else if(map)map.setView(place.point,15,{animate:false});
     status('Старт оновлено: '+place.name);
   });
 }
@@ -411,6 +448,8 @@ async function build() {
     if(signal.aborted)return;
     state.result=data;
     draw(data);
+    const [a,b]=data.offsets;
+    if(a>=10||b>=10)status('Відстань від дороги до маркера: A — '+Math.round(a)+' м, B — '+Math.round(b)+' м. Перевірте прохід на карті.',true);
   });
 }
 $('planner').onsubmit=e=>{e.preventDefault();if(!state.job)build();};
@@ -483,9 +522,36 @@ function destination(text,submit=false) {
     if(!fields.start.value.trim())pick('start');
   }
 }
-const initialQuery=new URLSearchParams(location.hash.slice(1)).get('q')||new URLSearchParams(location.search).get('q');
-if(initialQuery)history.replaceState(null,'',location.pathname);
-if(initialQuery)destination(initialQuery.trim());
+const geo=window.VexorGeo;
+const fragment=new URLSearchParams(location.hash.slice(1)), searchParams=new URLSearchParams(location.search);
+const params=fragment.has('lat')||fragment.has('lon')?fragment:searchParams;
+const named=params.has('lat')||params.has('lon');
+const initialQuery=fragment.get('q')||searchParams.get('q')||'';
+let incoming=null;
+if(named)incoming=geo.read(params);
+else if(initialQuery){
+  try{
+    const point=parsePoint(initialQuery.trim());
+    if(point)incoming={lat:point[0],lon:point[1],name:fmtPoint(point),kind:'pin'};
+    else destination(initialQuery.trim());
+  }catch(e){status(e.message,true)}
+}
+if(named||initialQuery){
+  for(const key of ['q','lat','lon','name','addr','id','kind','entrance','branch','destination'])searchParams.delete(key);
+  history.replaceState(null,'',location.pathname+(searchParams.size?'?'+searchParams:''));
+}
+if(named&&!incoming)status('Некоректні координати. Виберіть об’єкт повторно.',true);
+if(incoming){
+  assign('end',{name:incoming.name,point:geo.ll(incoming),poi:incoming});
+  if(map){map.setView(geo.ll(incoming),18,{animate:false});if(!isMobile())pins.end.openPopup()}
+  try{
+    const test=window.parent.vexorBranchTest;
+    if(test&&window.frameElement?.id==='integratedNavigator'){
+      const point=pins.end?.getLatLng();
+      if(point&&test.sent.id===incoming.id&&test.sent.lat===incoming.lat&&test.sent.lon===incoming.lon)test.received={...incoming,lat:point.lat,lon:point.lng};
+    }
+  }catch{}
+}
 
 $('example').onclick=()=>{
   $('guide').close();
@@ -498,4 +564,11 @@ $('example').onclick=()=>{
 
 if (new URLSearchParams(location.search).get("embedded") === "1") { document.body.classList.add("embedded"); document.getElementById("navigatorHome").hidden = true; }
 
-let shared=null;try{shared=window.parent.vexorOrigin}catch{};if(shared&&valid(shared.lat,shared.lon)){assign('start',{name:'VEXOR location',point:[shared.lat,shared.lon]});if(!initialQuery&&map)map.setView([shared.lat,shared.lon],15);}else if(!initialQuery && !fields.start.value.trim()) locate();
+let shared=null;
+try{shared=window.parent.vexorOrigin}catch{}
+if(geo.valid(shared)){
+  assign('start',{name:'Вибраний старт',point:geo.ll(shared)});
+  if(!initialQuery&&!named&&map)map.setView(geo.ll(shared),15);
+}else if(!initialQuery&&!named&&!fields.start.value.trim())locate();
+autoPick();
+if(incoming)status(selected.start?'Перевірте фініш B і побудуйте маршрут.':'Оберіть старт або натисніть GPS. Фініш B вже позначено.');

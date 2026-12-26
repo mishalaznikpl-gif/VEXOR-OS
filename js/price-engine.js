@@ -133,7 +133,7 @@
   }
   const title=o=>{
     const others=available.some(p=>o.code===p.code&&o.branch!==p.branch&&o.store===p.store&&o.city===p.city);
-    return o.store+' · '+o.city+(others?' · № '+o.branch:'');
+    return o.store+' · '+(o.address||o.city)+(others||!o.address?' · № '+o.branch:'');
   };
   const sort=(a,b)=>a.price-b.price||String(b.date||'').localeCompare(a.date||'')||a.store.localeCompare(b.store);
   const matching=x=>available.filter(o=>x.code===o.code&&!stale(o)).sort(sort);

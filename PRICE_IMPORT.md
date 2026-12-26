@@ -1,2 +1,9 @@
-# Price import
-JSON array, each record: product (exact catalog name), unit (exact unit), store, price (number), currency (PLN), available (boolean), source (HTTP(S) URL), observedAt (ISO timestamp). Empty template is intentional. No live retailer API is configured. Import is session-only. Prices are compared by exact name and unit, no conversions or stock verification.
+# Імпорт власних пропозицій
+
+Налаштування → Джерела цін → Імпорт власних пропозицій. Збережіть у UTF-8 масив JSON; один елемент має такий формат (приклад структури, не ціна магазину):
+
+```json
+[{"product":"Хліб","unit":"шт.","store":"Моя філія","price":3.50,"currency":"PLN","available":true,"source":"https://example.org/offer","observedAt":"2026-01-01T10:00:00+01:00"}]
+```
+
+Використайте реальну адресу джерела та фактичний час. Цей приклад навмисно давній. Режим «Свій файл» рахує лише available=true, не старші за 24 години, без майбутніх дат. Належність до філії вказуйте в store, наприклад назву з адресою. Назва та одиниця мають відповідати товару без коду. У файлі ціна за одиницю, не вартість рядка. Імпорт не підтверджує походження і не об’єднується з польською базою за штрихкодом або DEMO. Пристрої не синхронізуються. Порожній масив [] очищує локальний імпорт. Попередні дані зберігаються у разі помилки формату.

@@ -1,1 +1,261 @@
-(()=>{'use strict';const $=id=>document.getElementById(id);let offers=[];try{offers=JSON.parse(localStorage.getItem('vexor.price.offers')||'[]').filter(valid)}catch{};try{$('demoPrices').checked=localStorage.getItem('vexor.price.demo')==='true'}catch{};const norm=s=>s.trim().toLocaleLowerCase();function el(t,s){const e=document.createElement(t);e.textContent=s;return e}function valid(o){return o&&['product','unit','store','source','observedAt'].every(k=>typeof o[k]==='string'&&o[k].trim())&&Number.isFinite(o.price)&&o.price>=0&&o.currency==='PLN'&&typeof o.available==='boolean'&&Number.isFinite(Date.parse(o.observedAt))&&Date.parse(o.observedAt)<=Date.now()&&/^https?:\/\//i.test(o.source)}$('priceFile').onchange=async e=>{try{const f=e.target.files[0];if(!f||f.size>5000000)throw Error();const d=JSON.parse(await f.text());if(!Array.isArray(d)||!d.every(valid))throw Error();offers=d;try{localStorage.setItem('vexor.price.offers',JSON.stringify(d))}catch{};$('priceStatus').textContent=`Імпортовано ${d.length} пропозицій. Джерела не перевірені програмою.`;$('priceResults').replaceChildren();window.vexorRank?.()}catch{$('priceStatus').textContent='Некоректний формат. Попередні дані не змінено.'}};window.vexorOffers=()=>$('demoPrices').checked?window.VEXOR_DEMO_OFFERS:offers.filter(o=>o.available&&Date.now()-Date.parse(o.observedAt)<=86400000);function calculate(){const root=$('priceResults');root.replaceChildren();const basket=window.vexorBasket().filter(x=>!x.done);if(!basket.length){root.append(el('p','Кошик порожній або всі товари куплено.'));return}const demo=$('demoPrices').checked;const active=demo?window.VEXOR_DEMO_OFFERS.slice():offers.filter(o=>o.available&&Date.now()-Date.parse(o.observedAt)<=86400000);for(const x of basket)if(!demo&&x.shop&&x.price!=null)active.push({product:x.product,unit:x.unit,store:x.shop,price:x.price,source:'Ручне введення (актуальність невідома)',observedAt:null});if(!active.length){root.append(el('p','Немає підтверджених актуальних цін. Імпортуйте пропозиції або введіть відомі ціни. Пошук магазинів не підтверджує наявність товарів.'));return}const stores=[...new Set(active.map(o=>o.store))].map(store=>{let main=0,extra=0,missing=0,unknown=0;const lines=basket.map(x=>{const o=active.filter(o=>o.store===store&&norm(o.product)===norm(x.product)&&o.unit===x.unit).sort((a,b)=>a.price-b.price)[0];if(!o){if(x.priority==='main')missing++;return `${x.product}: немає даних`;}if(x.qty==null){unknown++;return `${x.product}: ${o.price.toFixed(2)} PLN/${o.unit} · кількість не вказана · ${o.source}`;}const sum=o.price*x.qty;if(x.priority==='main')main+=sum;else extra+=sum;return `${x.product}: ${o.price.toFixed(2)} PLN/${o.unit} × ${x.qty} = ${sum.toFixed(2)} PLN · ${o.source} · ${o.observedAt||'час невідомий'}`});return {store,main,extra,missing,unknown,lines}}).sort((a,b)=>a.missing-b.missing||a.unknown-b.unknown||a.main-b.main);root.append(el('p',demo?'DEMO — усі ціни та наявність умовні. Не використовуйте для реальних покупок.':'Розрахунок за імпортованими або ручними даними. Пропозиції старші 24 годин виключено.'));for(const s of stores){const a=el('article','');a.append(el('h3',s.store),el('p',`Основні: ${s.main.toFixed(2)} PLN · додаткові: ${s.extra.toFixed(2)} PLN · відома сума: ${(s.main+s.extra).toFixed(2)} PLN`),el('p',`Основних без даних: ${s.missing} · без кількості: ${s.unknown}. Неповна сума не є ціною всього кошика.`));for(const l of s.lines)a.append(el('p',l));root.append(a)}}$('calculateBasket').onclick=calculate;$('demoPrices').onchange=()=>{try{localStorage.setItem('vexor.price.demo',String($('demoPrices').checked))}catch{};$('priceResults').replaceChildren();};$('nearStores').onclick=()=>{const r=$('nearResults');r.replaceChildren(el('p','Пошук магазинів на карті. Ціни та наявність не підтверджено.'));const a=el('a','Відкрити магазини поблизу на карті');a.href='https://www.google.com/maps/search/?api=1&query=supermarket';a.target='_blank';a.rel='noopener noreferrer';r.append(a);if(navigator.geolocation)navigator.geolocation.getCurrentPosition(p=>{a.href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent('supermarket near '+p.coords.latitude+','+p.coords.longitude)},()=>{}, {timeout:8000})};})();
+/* VEXOR OS 3.10 — the source is selected explicitly. No DEMO fallback. */
+(() => {
+  'use strict';
+  const $=id=>document.getElementById(id);
+  const {today,ago,isCode,normalize,clean,url,dedup,link}=window.VexorPL;
+  const read=(key,d)=>{try{return JSON.parse(localStorage.getItem('vexor.price.'+key)??'null')??d}catch{return d}};
+  const write=(key,x)=>{try{localStorage.setItem('vexor.price.'+key,JSON.stringify(x));return true}catch{return false}};
+  const el=(tag,s,cls)=>{const a=document.createElement(tag);if(s!=null)a.textContent=s;if(cls)a.className=cls;return a};
+  const button=(s,fn,cls='op-link')=>{const b=el('button',s,cls);b.type='button';b.onclick=fn;return b};
+  const norm=s=>String(s??'').trim().toLowerCase().replace(/ł/g,'l').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  const date=d=>d.split('-').reverse().join('.');
+  function valid(o){
+    return o&&['product','unit','store','source','observedAt'].every(k=>typeof o[k]==='string'&&o[k].trim())&&
+      Number.isFinite(o.price)&&o.price>=0&&o.currency==='PLN'&&typeof o.available==='boolean'&&
+      Number.isFinite(Date.parse(o.observedAt))&&Date.parse(o.observedAt)<=Date.now()&&/^https?:\/\//i.test(o.source)
+  }
+  let offers=read('offers',[]);offers=Array.isArray(offers)?offers.filter(valid):[];
+  let mode='open',data=[],available=[],city=String(read('city','')),limit=8,bind=-1,cacheDate='',stamp=0;
+  let revision=0,queue=Promise.resolve(),started=0,loading=0,lastRetry=0,ready,active=new Map(),refreshed=new Map();
+  const status=s=>{$('opStatus').textContent=s};
+  const isPL=()=>mode==='open';
+  const codes=()=>Array.from(new Set(window.vexorBasket().filter(x=>!x.done&&isCode(x.code)).map(x=>x.code)));
+  const days=()=>[1,7,30].includes(Number($('opDays').value))?Number($('opDays').value):30;
+  const stale=x=>{const age=ago(x.date);return !Number.isFinite(age)||age>=days()||age<0};
+  const merge=news=>{
+    data=dedup([...news,...data]).filter(x=>ago(x.date)<90).slice(0,2000);
+    const old=city;const list=[...new Set(data.map(x=>x.city))].sort((a,b)=>a.localeCompare(b,'pl'));
+    if(old&&!list.includes(old))list.push(old);
+    $('opCity').replaceChildren(new Option('Уся Польща',''),...list.map(s=>new Option(s,s)));
+    $('opCity').value=city;
+    available=data.filter(x=>(!city||x.city===city)&&!stale(x));
+  };
+  function invalidate(){
+    $('priceResults').replaceChildren();
+    document.dispatchEvent(new Event('vexor:prices'));
+  }
+  function update(){
+    merge([]);invalidate();window.vexorRender?.();showProducts();
+  }
+  const fallbackMessage=()=>data.length?'Збережені записи від '+date(cacheDate||data[0].date)+' · '+available.length+' у вибірці.':'Немає цін за цей період.';
+  const startup=async()=>{
+    let cached=read('pl.3100',{}),snapshot={};
+    try{const r=await fetch('./data/pl.json');if(r.ok)snapshot=await r.json()}catch{}
+    for(const d of [cached,snapshot])if(Array.isArray(d?.items)&&/^\d{4}-\d{2}-\d{2}$/.test(d.asOf)&&d.asOf<=today()){
+      merge(d.items.slice(0,2000).map(clean));
+      if(d.asOf>cacheDate)cacheDate=d.asOf;
+    }
+    if(isPL()){status(fallbackMessage());update()}
+  };
+  const wait=n=>new Promise(r=>setTimeout(r,n));
+  // One queue per browser tab. Use batched lookups and obey HTTP 429.
+  const request=async list=>{
+    await wait(Math.max(0,650-(Date.now()-started)));
+    if(!isPL())return;
+    if(lastRetry>Date.now())throw Error('limit');
+    started=Date.now();
+    const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),10500);
+    try{
+      const r=await fetch(url(list),{signal:ctl.signal,credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer'});
+      if(r.status===429){
+        const value=r.headers.get('Retry-After')||'60';
+        lastRetry=Date.now()+Math.max(1000,Number(value)*1000||Date.parse(value)-Date.now()||60000);
+        throw Error('limit');
+      }
+      if(!r.ok)throw Error('HTTP '+r.status);
+      const d=await r.json();
+      if(!Array.isArray(d?.items))throw Error('invalid');
+      const rows=d.items.map(normalize).filter(x=>x&&(!list.length||list.includes(x.code))&&ago(x.date)<90);
+      if(d.items.length && !rows.length && d.items.some(x=>x.currency!=='PLN'||x.location?.osm_address_country_code!=='PL'||(list.length&&!list.includes(x.product_code))))throw Error('filter');
+      if(!isPL())return;
+      // Do not retain withdrawn offers if the API returned the complete result set.
+      if(list.length && d.pages<=1 && d.total===d.items.length)data=data.filter(x=>!list.includes(x.code));
+      merge(rows);cacheDate=today();stamp=Date.now();
+      write('pl.3100',{asOf:cacheDate,items:data.slice(0,1100)});
+      return {count:rows.length,more:d.pages>1};
+    }finally{clearTimeout(timer)}
+  };
+  function refresh(list=[],force=false){
+    const key=list.slice().sort().join(','),rev=revision;
+    if(!isPL())return Promise.resolve();
+    if(active.has(key))return active.get(key);
+    if(!force && Date.now()-(refreshed.get(key)||0)<300000)return Promise.resolve();
+    const job=queue.then(async()=>{
+      await ready;
+      if(rev!==revision||!isPL())return;
+      loading++;$('opRefresh').disabled=true;
+      status(list.length?'Перевіряю штрихкоди в Open Prices…':'Завантажую нові записи з Open Prices…');
+      try{
+        let n=0,more=false;
+        for(let i=0;i<Math.max(1,list.length);i+=20){
+          if(rev!==revision)return;
+          const part=await request(list.slice(i,i+20));
+          if(!part||rev!==revision)return;
+          n+=part.count;more=more||part.more;
+        }
+        refreshed.set(key,Date.now());
+        if(rev!==revision)return;
+        update();
+        const time=new Date(stamp).toLocaleTimeString('uk-UA',{hour:'2-digit',minute:'2-digit'});
+        status('Запит о '+time+' · '+(list.length?'за кодами: ':'нові записи: ')+n+(more?' (вибірка)':'')+
+          '. За фільтрами: '+available.length+'. Дата ціни — в деталях.');
+      }catch(e){
+        if(rev===revision){
+          status((e.message==='limit'?'Ліміт запитів. Спробуйте пізніше. ':'Не вдалося оновити онлайн. ')+fallbackMessage());
+        }
+      }finally{loading--;$('opRefresh').disabled=loading>0}
+    }).finally(()=>active.delete(key));
+    active.set(key,job);queue=job.catch(()=>{});return job;
+  }
+  const terms=[
+    ['молок','mleko milk milks'],['вод','woda waters muszyna'],['хліб','chleb chleby breads'],['булоч','bulka buns'],
+    ['бульйон','bulion'],['яблук','jablk apples'],['помідор','pomidor tomatoes'],['картопл','ziemniak potatoes'],
+    ['моркв','marchew carrots'],['банан','banan banana'],['яйц','jaja eggs'],['масло','maslo butters'],
+    ['олія','olej oils'],['рис','ryz rice'],['сир','ser twarog cheeses'],['йогурт','jogurt yogurts'],
+    ['кава','kawa coffee'],['макарон','makaron pasta'],['шоколад','czekolad chocolate'],['кур','kurczak chicken'],
+    ['чай','herbata tea'],['риба','ryba fish'],['сік','sok juices'],['сіль','sol salts'],['борошно','maka flours'],
+    ['чипс','chips crisps'],['чіпс','chips crisps'],['шинка','szynk hams'],['цукор','cukier sugars'],['печиво','ciastk cookies'],
+    ['тунець','tunczyk tunas'],['горіх','orzech nuts'],['пластівц','platki flakes'],['батончик','baton bars']
+  ];
+  function relevant(x,q){
+    const words=norm(q).split(/\s+/).filter(Boolean);
+    const hay=norm([x.name,x.brand,x.pack,x.code,...x.tags].join(' '));
+    return words.every(w=>hay.includes(w)||terms.some(([u,s])=>w.startsWith(u)&&s.split(' ').some(t=>hay.includes(t)))||
+      available.some(a=>a.code===x.code&&norm(a.store+' '+a.city).includes(w)));
+  }
+  function display(x){
+    const brand=x.brand&&!norm(x.name).includes(norm(x.brand))?x.brand:'';
+    return [x.name,brand].filter(Boolean).join(' · ');
+  }
+  const title=o=>{
+    const others=available.some(p=>o.code===p.code&&o.branch!==p.branch&&o.store===p.store&&o.city===p.city);
+    return o.store+' · '+o.city+(others?' · № '+o.branch:'');
+  };
+  const sort=(a,b)=>a.price-b.price||String(b.date||'').localeCompare(a.date||'')||a.store.localeCompare(b.store);
+  const matching=x=>available.filter(o=>x.code===o.code&&!stale(o)).sort(sort);
+  function showProducts(){
+    if(!isPL())return;
+    $('opCount').textContent='· '+new Set(available.map(o=>o.code)).size;
+    if(!$('opProducts').open)return;
+    const root=$('opChoices'),q=$('opSearch').value.trim(),groups=new Map();
+    for(const o of available){
+      if(!groups.has(o.code))groups.set(o.code,[]);
+      groups.get(o.code).push(o);
+    }
+    const results=[...groups.values()].filter(g=>(!$('opCompare').checked||g.length>=2)&&relevant(g[0],q));
+    root.replaceChildren();
+    $('opFound').textContent=(bind>=0?'Заміна товару · ':'')+'Знайдено: '+results.length;
+    if(!results.length){
+      const p=el('p',data.some(o=>o.code===q&&stale(o))?'Є тільки старі записи. Змініть період або перевірте інший товар.':'Збігів немає. Змініть місто, період чи пошук. Для точного запиту введіть штрихкод і натисніть «Знайти».');
+      root.append(p);
+    }
+    for(const group of results.slice(0,limit)){
+      const product=group[0],a=el('article',null,'op-item');
+      const label=el('div');label.append(el('strong',display(product)),el('small',[product.pack,product.code].filter(Boolean).join(' · ')));
+      const branches=el('div',null,'op-list');
+      for(const o of group.sort(sort)){
+        const line=el('div');line.title=o.address;line.append(el('span',title(o)),el('time',date(o.date)));branches.append(line);
+      }
+      const add=button(bind>=0?'Вибрати':'+ Додати',()=>window.vexorPick(display(product),'шт.',bind,product.code,product.pack),'btn btn-sm');
+      add.setAttribute('aria-label',add.textContent+' '+product.name+' '+product.code);
+      a.append(label,branches,add);root.append(a);
+    }
+    $('opMore').hidden=results.length<=limit;
+  }
+  function openList(query='',index=-1){
+    const trigger=document.querySelector('[data-tab="tab-basket"]');
+    if(!$('tab-basket').classList.contains('active'))trigger.click();
+    if(!isPL())setMode('open');
+    bind=index;limit=8;$('opCompare').checked=false;
+    $('opProducts').open=true;$('opSearch').value=query;showProducts();
+    $('opProducts').scrollIntoView({block:'start'});$('opSearch').focus({preventScroll:true});
+  }
+  $('openOffers').onclick=()=>openList($('catalogSearch').value.trim());
+  $('opProducts').ontoggle=()=>{if(!$('opProducts').open)bind=-1;showProducts()};
+  $('opSearch').oninput=()=>{limit=8;showProducts()};
+  $('opCompare').onchange=()=>{limit=8;showProducts()};
+  $('opReset').onclick=()=>{$('opCompare').checked=false;limit=8;$('opSearch').value='';showProducts()};
+  $('opMore').onclick=()=>{limit+=8;showProducts()};
+  $('opFind').onclick=()=>{
+    const s=$('opSearch').value.trim();showProducts();
+    if(isCode(s))refresh([s],true);else if(!s)$('opSearch').focus();
+  };
+  $('opSearch').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('opFind').click()}};
+  document.addEventListener('vexor:picked',e=>{
+    if(!e.detail.code)return;
+    $('opProducts').open=false;bind=-1;$('opNote').textContent='У кошику: '+e.detail.name;
+    if(isPL()&&$('tab-basket').classList.contains('active'))refresh(codes());
+  });
+  document.addEventListener('vexor:changed',()=>{bind=-1;$('opNote').textContent='';invalidate();showProducts()});
+  function setMode(next){
+    revision++;mode=next;$('opMode').value=mode;$('demoPrices').checked=mode==='demo';
+    $('opInfo').hidden=$('opRefresh').hidden=$('opCity').parentElement.hidden=$('opDays').parentElement.hidden=!isPL();
+    $('opNote').textContent=mode==='file'?'Імпорт JSON · лише записи до 24 годин. Файл можна додати в налаштуваннях.':
+      mode==='demo'?'Умовні ціни. Вимкніть DEMO для розрахунку за спостереженнями.':'';
+    bind=-1;update();
+    if(isPL()){status(fallbackMessage());if($('tab-basket').classList.contains('active'))refresh(codes(),true)}
+  }
+  $('opMode').onchange=()=>setMode($('opMode').value);
+  $('demoPrices').onchange=()=>setMode($('demoPrices').checked?'demo':'open');
+  $('opDays').onchange=()=>{update();status(fallbackMessage())};
+  $('opCity').onchange=()=>{city=$('opCity').value;write('city',city);update();status(fallbackMessage())};
+  $('opRefresh').onclick=()=>refresh(codes(),true);
+  $('priceFile').onchange=async e=>{
+    try{
+      const f=e.target.files[0];if(!f||f.size>5000000)throw Error();
+      const d=JSON.parse(await f.text());if(!Array.isArray(d)||!d.every(valid))throw Error();
+      offers=d.map(({product,unit,store,source,observedAt,price,currency,available})=>({product,unit,store,source,observedAt,price,currency,available}));
+      const saved=write('offers',offers);
+      $('priceStatus').textContent='Імпортовано: '+offers.length+'. '+(saved?'':'Лише в цій вкладці. ')+'Джерела не перевірені.';setMode('file');
+    }catch{$('priceStatus').textContent='Формат неправильний. Попередні дані не змінено.'}
+    e.target.value='';
+  };
+  const labels={open:'Open Prices · Польща',demo:'DEMO · вигадані ціни',file:'Імпорт · власні дані'};
+  function offerList(){
+    if(mode==='demo')return (window.VEXOR_DEMO_OFFERS||[]).map(o=>({...o,key:'demo:'+o.store,kind:'demo'}));
+    if(mode==='file')return offers.filter(o=>valid(o)&&o.available&&Date.now()-Date.parse(o.observedAt)<86400000)
+      .map(o=>({...o,key:'file:'+o.store,kind:'file'}));
+    return available.filter(x=>!stale(x)).map(o=>({...o,product:display(o),unit:'шт.',key:'pl:'+o.branch,kind:'open',source:link(o.id),available:true}));
+  }
+  const match=(x,o)=>o.kind==='open'?x.code===o.code&&x.unit==='шт.':!x.code&&norm(x.product)===norm(o.product)&&x.unit===o.unit;
+  function rows(x,offers){
+    const found=offers.filter(o=>match(x,o));
+    if(mode==='file'&&!x.code&&x.shop&&Number.isFinite(x.price)&&x.price>=0)found.push({product:x.product,unit:x.unit,key:'manual:'+x.shop,store:x.shop,price:x.price,kind:'manual'});
+    return found.sort(sort);
+  }
+  window.vexorStoreNames=x=>isPL()?matching(x).map(title).join(' '):'';
+  window.vexorRank=()=>{
+    const basket=window.vexorBasket(),offers=offerList();
+    $('basketMode').textContent=labels[mode];
+    document.querySelectorAll('.brand-rank').forEach(e=>{
+      e.replaceChildren();const index=Number(e.dataset.index),x=basket[index];if(!x||x.done)return;
+      const found=rows(x,offers),seen=new Set();
+      for(const o of found){
+        const t=o.kind==='open'?title(o):o.store;
+        if(seen.has(t))continue;seen.add(t);
+        const b=el('span',t,'store-brand');b.title=o.kind==='open'?o.address+' · '+date(o.date):o.source||'';e.append(b);
+      }
+      if(!seen.size){
+        if(isPL()&&!x.code)e.append(button('Вибрати упаковку',()=>openList(x.product,index)));
+        else e.textContent=isPL()&&data.some(o=>o.code===x.code)?'Немає за цим фільтром':'Немає даних';
+      }
+      if(mode==='demo'&&seen.size)e.append(el('small','DEMO'));
+    });
+  };
+  document.querySelector('[data-tab="tab-basket"]').addEventListener('click',()=>{
+    if(isPL()){merge([]);window.vexorRender?.();showProducts();refresh(codes())}
+  });
+  window.vexorOffers=offerList;
+  // The explicit archive age is checked even when returning to a long-running tab.
+  let currentDay=today();
+  document.addEventListener('visibilitychange',()=>{
+    if(!document.hidden && today()!==currentDay){
+      currentDay=today();refreshed.clear();update();status(fallbackMessage());
+      if(isPL()&&$('tab-basket').classList.contains('active'))refresh(codes());
+    }
+  });
+  document.addEventListener('vexor:typedcode',()=>{if(isPL())refresh(codes())});
+  window.vexorPrices={mode:()=>mode,rows,labels,openList,refresh,day:date,ready:()=>ready,check:()=>isPL()?refresh(codes()):Promise.resolve()};
+  ready=startup();
+  setMode('open');
+})();

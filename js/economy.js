@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   const $=id=>document.getElementById(id),P=window.vexorPrices;
-  const money=n=>(n/100).toFixed(2).replace('.',',')+(P.mode()==='demoUA'?' UAH':' PLN');
+  const money=n=>(n/100).toFixed(2).replace('.',',')+(' '+P.currency());
   const cents=n=>Math.round((n+Number.EPSILON)*100);
   const el=(tag,s,cls)=>{const a=document.createElement(tag);if(s!=null)a.textContent=s;if(cls)a.className=cls;return a};
   const action=(s,fn,cls='btn btn-sm btn-outline')=>{const b=el('button',s,cls);b.type='button';b.onclick=fn;return b};
@@ -25,7 +25,7 @@
   };
   function navigate(point){
     const frame=$('integratedNavigator');
-    frame.src='navigator.html?embedded=1&v=4000&q='+encodeURIComponent(point.slice().reverse().join(','));
+    frame.src='navigator.html?embedded=1&v=4100&q='+encodeURIComponent(point.slice().reverse().join(','));
     document.querySelector('[data-tab=tab-map]').click();
     frame.scrollIntoView({block:'start'});
   }
@@ -73,7 +73,8 @@
     const {results,unmatched}=model;root.replaceChildren();
     const header=el('div',undefined,'op-summary');
     header.append(el('h3',source.startsWith('demo')?'DEMO · умовний розрахунок':'Оцінка витрат'),
-      el('p',P.labels[source]+' · '+(source==='open'?[$('opCity').value||'Уся Польща',$('opDays').selectedOptions[0].text].join(' · '):'власне джерело')));
+      el('p',P.labels[source]+' · '+(source==='open'?[$('opCity').value||'Уся країна',$('opDays').selectedOptions[0].text].join(' · '):'власне джерело')));
+    if(source==='open')header.append(el('p','Автоматична оцінка дороги: до 5 повних кошиків з найменшою ціною товарів. Решта — вручну. Тарифи дороги вводяться у валюті кошика.'));
     if(source==='open')header.append(el('p','За попередніми спостереженнями. Наявність та ціна на касі можуть відрізнятися.'));
     if(unmatched.length)header.append(el('p','Без ціни: '+unmatched.join(', '),'op-warn'));
     if(!results.length){
@@ -152,7 +153,14 @@
       ++run;
       const basket=window.vexorBasket().filter(x=>!x.done);
       if(!basket.length){root.replaceChildren(el('p','Немає товарів для розрахунку.'));return}
-      draw(compute(basket,window.vexorOffers()),mode,source);
+      const model=compute(basket,window.vexorOffers());
+      draw(model,mode,source);
+      const id=run;
+      const candidates=model.results.filter(r=>!r.missing&&r.store.point).sort((a,b)=>a.known-b.known).slice(0,5);
+      if(candidates.length){
+        let origin=null; if(mode!=='bus')try{origin=await gps()}catch{}
+        for(const r of candidates){if(id!==run)return;try{let amount=null;if(mode==='bus'){const t=input('ticketPrice');if(t!==null)amount=2*cents(t);r.message='Два квитки · розклад не перевірено';}else if(origin){const km=await route(r.store.point,mode,origin);const use=input('fuelUse'),fuel=input('fuelPrice');amount=mode==='foot'?0:use>0&&fuel>0?cents(km*use*fuel/100):null;r.message=km.toFixed(1)+' км туди й назад';}if(amount!==null){r.travel=amount;r.total=r.known+amount;r.message+=' · '+money(amount);}else r.message=(r.message||'GPS недоступний')+' · витрати невідомі';}catch{r.message='Маршрут недоступний';}if(id===run)draw(model,mode,source);}
+      }
     }catch{root.replaceChildren(el('p','Не вдалося виконати розрахунок. Перевірте кількість і джерело.'))}
     finally{$('calculateBasket').disabled=false}
   };

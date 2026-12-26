@@ -15,20 +15,24 @@
       Number.isFinite(Date.parse(o.observedAt))&&Date.parse(o.observedAt)<=Date.now()&&/^https?:\/\//i.test(o.source)
   }
   let offers=read('offers',[]);offers=Array.isArray(offers)?offers.filter(valid):[];
+  let country='PL',currency='PLN',origin=null;
+  const currencies={PL:'PLN',UA:'UAH',US:'USD',GB:'GBP',CH:'CHF',CZ:'CZK',HU:'HUF',RO:'RON',SE:'SEK',NO:'NOK',DK:'DKK',CA:'CAD',AU:'AUD',JP:'JPY',CN:'CNY',IN:'INR',TR:'TRY',BR:'BRL',MX:'MXN',KR:'KRW',DE:'EUR',FR:'EUR',IT:'EUR',ES:'EUR',PT:'EUR',NL:'EUR',BE:'EUR',AT:'EUR',SK:'EUR',FI:'EUR',IE:'EUR',GR:'EUR',LT:'EUR',LV:'EUR',EE:'EUR',HR:'EUR',SI:'EUR',LU:'EUR',MT:'EUR',CY:'EUR',BG:'EUR'};
   let mode='open',data=[],available=[],city=String(read('city','')),limit=8,bind=-1,cacheDate='',stamp=0;
   let revision=0,queue=Promise.resolve(),started=0,loading=0,lastRetry=0,ready,active=new Map(),refreshed=new Map();
   const status=s=>{$('opStatus').textContent=s};
   const isPL=()=>mode==='open';
   const codes=()=>Array.from(new Set(window.vexorBasket().filter(x=>!x.done&&isCode(x.code)).map(x=>x.code)));
-  const days=()=>[1,7,30].includes(Number($('opDays').value))?Number($('opDays').value):30;
+  const days=()=>[1,7,30,90].includes(Number($('opDays').value))?Number($('opDays').value):30;
   const stale=x=>{const age=ago(x.date);return !Number.isFinite(age)||age>=days()||age<0};
+  const distance=(a,b)=>{const r=Math.PI/180;return 12742*Math.asin(Math.min(1,Math.sqrt(Math.sin((a[1]-b[1])*r/2)**2+Math.cos(a[1]*r)*Math.cos(b[1]*r)*Math.sin((a[0]-b[0])*r/2)**2)))};
   const merge=news=>{
     data=dedup([...news,...data]).filter(x=>ago(x.date)<90).slice(0,2000);
-    const old=city;const list=[...new Set(data.map(x=>x.city))].sort((a,b)=>a.localeCompare(b,'pl'));
+    const old=city;const list=[...new Set(data.filter(x=>x.country===country&&x.currency===currency).map(x=>x.city))].sort((a,b)=>a.localeCompare(b,'pl'));
     if(old&&!list.includes(old))list.push(old);
-    $('opCity').replaceChildren(new Option('Уся Польща',''),...list.map(s=>new Option(s,s)));
+    $('opCity').replaceChildren(new Option('Уся країна · '+country,''),...list.map(s=>new Option(s,s)));
     $('opCity').value=city;
-    available=data.filter(x=>(!city||x.city===city)&&!stale(x));
+    available=data.filter(x=>x.country===country&&x.currency===currency&&(!city||x.city===city)&&!stale(x)&&(!origin||!Number($('opRadius').value)||x.point&&distance(origin,x.point)<=Number($('opRadius').value)));
+    $('opCoverage').textContent=country+' · '+currency+' · '+available.length+' / '+data.filter(x=>x.country===country&&x.currency===currency).length+' записів';
   };
   function invalidate(){
     $('priceResults').replaceChildren();
@@ -49,14 +53,14 @@
   };
   const wait=n=>new Promise(r=>setTimeout(r,n));
   // One queue per browser tab. Use batched lookups and obey HTTP 429.
-  const request=async list=>{
+  const request=async (list,rev)=>{
     await wait(Math.max(0,650-(Date.now()-started)));
-    if(!isPL())return;
+    if(!isPL()||rev!==revision)return;
     if(lastRetry>Date.now())throw Error('limit');
     started=Date.now();
     const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),10500);
     try{
-      const r=await fetch(url(list),{signal:ctl.signal,credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer'});
+      const r=await fetch(url(list,country,currency),{signal:ctl.signal,credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer'});
       if(r.status===429){
         const value=r.headers.get('Retry-After')||'60';
         lastRetry=Date.now()+Math.max(1000,Number(value)*1000||Date.parse(value)-Date.now()||60000);
@@ -65,18 +69,18 @@
       if(!r.ok)throw Error('HTTP '+r.status);
       const d=await r.json();
       if(!Array.isArray(d?.items))throw Error('invalid');
-      const rows=d.items.map(normalize).filter(x=>x&&(!list.length||list.includes(x.code))&&ago(x.date)<90);
-      if(d.items.length && !rows.length && d.items.some(x=>x.currency!=='PLN'||x.location?.osm_address_country_code!=='PL'||(list.length&&!list.includes(x.product_code))))throw Error('filter');
-      if(!isPL())return;
+      const rows=d.items.map(normalize).filter(x=>x&&x.country===country&&x.currency===currency&&(!list.length||list.includes(x.code))&&ago(x.date)<90);
+      if(d.items.length && !rows.length && d.items.some(x=>x.currency!==currency||String(x.location?.osm_address_country_code).toUpperCase()!==country||(list.length&&!list.includes(x.product_code))))throw Error('filter');
+      if(!isPL()||rev!==revision)return;
       // Do not retain withdrawn offers if the API returned the complete result set.
-      if(list.length && d.pages<=1 && d.total===d.items.length)data=data.filter(x=>!list.includes(x.code));
+      if(list.length && d.pages<=1 && d.total===d.items.length)data=data.filter(x=>x.country!==country||x.currency!==currency||!list.includes(x.code));
       merge(rows);cacheDate=today();stamp=Date.now();
       write('pl.3100',{asOf:cacheDate,items:data.slice(0,1100)});
       return {count:rows.length,more:d.pages>1};
     }finally{clearTimeout(timer)}
   };
   function refresh(list=[],force=false){
-    const key=list.slice().sort().join(','),rev=revision;
+    const key=country+':'+currency+':'+list.slice().sort().join(','),rev=revision;
     if(!isPL())return Promise.resolve();
     if(active.has(key))return active.get(key);
     if(!force && Date.now()-(refreshed.get(key)||0)<300000)return Promise.resolve();
@@ -89,7 +93,7 @@
         let n=0,more=false;
         for(let i=0;i<Math.max(1,list.length);i+=20){
           if(rev!==revision)return;
-          const part=await request(list.slice(i,i+20));
+          const part=await request(list.slice(i,i+20),rev);
           if(!part||rev!==revision)return;
           n+=part.count;more=more||part.more;
         }
@@ -178,7 +182,7 @@
   $('opMore').onclick=()=>{limit+=8;showProducts()};
   $('opFind').onclick=()=>{
     const s=$('opSearch').value.trim();showProducts();
-    if(isCode(s))refresh([s],true);else if(!s)$('opSearch').focus();
+    if(isCode(s))refresh([s],true);else if(s)searchWorld(s);else $('opSearch').focus();
   };
   $('opSearch').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('opFind').click()}};
   document.addEventListener('vexor:picked',e=>{
@@ -210,13 +214,13 @@
     }catch{$('priceStatus').textContent='Формат неправильний. Попередні дані не змінено.'}
     e.target.value='';
   };
-  const labels={open:'Open Prices · Польща',demo:'DEMO · Польща · PLN',demoUA:'DEMO · Україна · UAH',file:'Імпорт · власні дані'};
+  const labels={open:'Open Prices · PL · PLN',demo:'DEMO · Польща · PLN',demoUA:'DEMO · Україна · UAH',file:'Імпорт · власні дані'};
   function offerList(){
     if(mode==='demoUA')return (window.VEXOR_DEMO_UA||[]).map(o=>({...o,key:'demoUA:'+o.store,kind:'demo'}));
     if(mode==='demo')return (window.VEXOR_DEMO_OFFERS||[]).map(o=>({...o,key:'demo:'+o.store,kind:'demo'}));
     if(mode==='file')return offers.filter(o=>valid(o)&&o.available&&Date.now()-Date.parse(o.observedAt)<86400000)
       .map(o=>({...o,key:'file:'+o.store,kind:'file'}));
-    return available.filter(x=>!stale(x)).map(o=>({...o,product:display(o),unit:'шт.',key:'pl:'+o.branch,kind:'open',source:link(o.id),available:true}));
+    return available.filter(x=>!stale(x)).map(o=>({...o,product:display(o),unit:'шт.',key:o.country+':'+o.currency+':'+o.branch,kind:'open',source:link(o.id),available:true}));
   }
   const match=(x,o)=>o.kind==='open'?x.code===o.code&&x.unit==='шт.':!x.code&&norm(x.product)===norm(o.product)&&x.unit===o.unit;
   function rows(x,offers){
@@ -256,7 +260,17 @@
     }
   });
   document.addEventListener('vexor:typedcode',()=>{if(isPL())refresh(codes())});
-  window.vexorPrices={mode:()=>mode,rows,labels,openList,refresh,day:date,ready:()=>ready,check:()=>isPL()?refresh(codes()):Promise.resolve()};
+  window.vexorPrices={currency:()=>mode==='demoUA'?'UAH':mode==='open'?currency:'PLN',mode:()=>mode,rows,labels,openList,refresh,day:date,ready:()=>ready,check:()=>isPL()?refresh(codes()):Promise.resolve()};
+
+  async function searchWorld(q){
+    const root=$('opWorldResults');root.textContent='Пошук точних упаковок…';
+    try{const u=new URL('https://world.openfoodfacts.org/cgi/search.pl');u.search=new URLSearchParams({search_terms:q,search_simple:'1',action:'process',json:'1',page_size:'12',fields:'code,product_name,brands,quantity'});const r=await fetch(u,{signal:AbortSignal.timeout(12000)});if(!r.ok)throw Error('HTTP '+r.status);const d=await r.json();root.replaceChildren();for(const x of (d.products||[]).filter(x=>isCode(x.code)&&x.product_name)){const a=el('div',null,'op-line');a.append(el('strong',[x.product_name,x.brands,x.quantity,x.code].filter(Boolean).join(' · ')),button('Перевірити ціну',async()=>{await refresh([x.code],true);$('opSearch').value=x.code;showProducts();}),button('Вибрати упаковку',()=>window.vexorPick(x.product_name,'шт.',bind,x.code,x.quantity||'')));root.append(a)}if(!root.children.length)root.textContent='Упаковок не знайдено.';}catch(e){root.textContent='Світовий каталог недоступний: '+e.message;}
+  }
+  function changeCountry(c,m){if(!/^[A-Z]{2}$/.test(c)||!/^[A-Z]{3}$/.test(m))return;revision++;country=c;currency=m;city='';$('opCountry').value=c;$('opCurrency').value=m;labels.open='Open Prices · '+c+' · '+m;update();if(isPL())refresh(codes(),true);}
+  $('opCountry').onchange=()=>{const c=$('opCountry').value.trim().toUpperCase();changeCountry(c,currencies[c]||$('opCurrency').value.trim().toUpperCase())};
+  $('opCurrency').onchange=()=>changeCountry(country,$('opCurrency').value.trim().toUpperCase());
+  $('opRadius').onchange=()=>{update();status(fallbackMessage())};
+  document.addEventListener('vexor:position',async e=>{origin=[e.detail.lon,e.detail.lat];update();try{const u=new URL('https://nominatim.openstreetmap.org/reverse');u.search=new URLSearchParams({lat:String(e.detail.lat),lon:String(e.detail.lon),format:'jsonv2',zoom:'3'});const r=await fetch(u,{signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error();const d=await r.json(),c=String(d.address?.country_code||'').toUpperCase();if(currencies[c])changeCountry(c,currencies[c]);else if(/^[A-Z]{2}$/.test(c)){changeCountry(c,currency);$('opCoverage').textContent='Країна '+c+' · перевірте та введіть валюту ISO вручну';}}catch{$('opCoverage').textContent+=' · країну GPS не визначено, виберіть вручну';}});
   ready=startup();
   setMode('open');
   ready.then(()=>refresh([],true));

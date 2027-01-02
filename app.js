@@ -340,8 +340,10 @@ async function api(path, payload, signal) {
     if(Array.isArray(data.waypoints)&&data.waypoints.length===2){
       [payload.start,payload.end].forEach((a,i)=>{offsets[i]=Math.max(offsets[i],window.VexorGeo.gap({lat:a[0],lon:a[1]},data.waypoints[i]))});
     }
-    if(offsets.some(m=>m>100))throw Error('Маршрут віддалений від вибраної точки більш ніж на 100 м. Перевірте вхід або змініть спосіб пересування. Маркери не змінено.');
-    return {line,offsets,duration:r.duration,distance:r.distance,steps:r.legs.flatMap(l=>(l.steps||[]).map(s=>({type:s.maneuver.type,modifier:s.maneuver.modifier||'',exit:s.maneuver.exit,name:s.name||'',distance:s.distance,point:s.maneuver.location.slice().reverse()})))};
+    if(offsets.some(m=>!Number.isFinite(m)))throw Error('Не вдалося перевірити кінцеві точки маршруту.');
+    // Keep original pins; never represent the unverified gap as a road.
+    const partial=offsets.some(m=>m>100);
+    return {line,offsets,partial,duration:r.duration,distance:r.distance,steps:r.legs.flatMap(l=>(l.steps||[]).map(s=>({type:s.maneuver.type,modifier:s.maneuver.modifier||'',exit:s.maneuver.exit,name:s.name||'',distance:s.distance,point:s.maneuver.location.slice().reverse()})))};
   } catch(e) {
     if(signal.aborted) throw e;
     if(ctrl.signal.aborted) throw Error('Час очікування вичерпано.');
@@ -449,7 +451,7 @@ async function build() {
     state.result=data;
     draw(data);
     const [a,b]=data.offsets;
-    if(a>=10||b>=10)status('Відстань від дороги до маркера: A — '+Math.round(a)+' м, B — '+Math.round(b)+' м. Перевірте прохід на карті.',true);
+    if(a>=10||b>=10)status(routeGapMessage(data),true);
   });
 }
 $('planner').onsubmit=e=>{e.preventDefault();if(!state.job)build();};
@@ -466,7 +468,7 @@ function instruction(step) {
     'slight left':'трохи ліворуч','slight right':'трохи праворуч','straight':'прямо','uturn':'у зворотному напрямку'})[step.modifier]||'';
   const type=step.type;
   let phrase;
-  if (type==='arrive')return 'Ви прибули до місця призначення';
+  if (type==='arrive')return state.result?.offsets?.[1]>=10?'Кінець перевіреного маршруту. До об’єкта по прямій '+km(state.result.offsets[1])+'. Перевірте доступний прохід.':'Ви прибули до місця призначення';
   if (type==='depart') phrase='Почніть рух';
   else if(type==='roundabout'||type==='rotary')phrase=step.exit?'На кільці: з’їзд №'+step.exit:'В’їдьте на кільце';
   else if(type==='exit roundabout'||type==='exit rotary')phrase='З’їдьте з кільця';
@@ -477,14 +479,25 @@ function instruction(step) {
   else phrase='Рухайтеся '+turn;
   return phrase.trim()+(step.name?' · '+step.name:'');
 }
+function routeGapMessage(data) {
+  const [a,b]=data.offsets;
+  return (data.partial?'Частковий маршрут: ':'')+'Відстань по прямій до доступної дороги: A — '+km(a)+', B — '+km(b)+'. Пунктир не є перевіреним шляхом. Відстань і час враховують лише маршрут по дорозі.';
+}
 function draw(data) {
   if(map){
     line=L.featureGroup([
       L.polyline(data.line,{color:'#15231a',weight:10,opacity:.88}),
       L.polyline(data.line,{color:'#b5fa55',weight:6,opacity:1})
     ]).addTo(map);
+    if(data.offsets?.length===2){
+      const ends=[data.line[0],data.line.at(-1)];
+      [selected.start?.point,selected.end?.point].forEach((point,i)=>{
+        if(point && data.offsets[i]>=10) L.polyline([point,ends[i]],{color:'#ffb74d',weight:3,dashArray:'6 8',opacity:1}).bindTooltip('Неперевірений відрізок · '+km(data.offsets[i])).addTo(line);
+      });
+    }
     fitPoints();
   }
+  if(data.offsets?.some(m=>m>=10))status(routeGapMessage(data),true);
   const time=duration(data.duration);
   $('duration').textContent=time;
   $('distance').textContent=km(data.distance);
@@ -510,7 +523,7 @@ function draw(data) {
   const forms=(n,one,two,many) => n%100>=11 && n%100<=14 ? many : n%10===1 ? one : n%10>=2 && n%10<=4 ? two : many;
   const spoken=time.replace(/(\d+) год/,(all,n)=>n+' '+forms(+n,'година','години','годин'))
                    .replace(/(\d+) хв/,(all,n)=>n+' '+forms(+n,'хвилина','хвилини','хвилин'));
-  window.say?.('Маршрут побудовано. Час у дорозі: '+spoken+'.');
+  window.say?.((data.partial?'Побудовано частковий маршрут. Перевірте доступ до об’єкта. ':'Маршрут побудовано. ')+'Час у дорозі: '+spoken+'.');
 }
 const isMobile=()=>window.matchMedia('(max-width:760px)').matches;
 function destination(text,submit=false) {

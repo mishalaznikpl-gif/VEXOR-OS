@@ -167,3 +167,6 @@
  #retailPanel .retail-head button{padding:6px 9px}
  #tab-basket .brand-rank small{flex:1 1 100%}
 }
+@media(min-width:760px){.nav-inner{grid-template-columns:repeat(11,minmax(0,1fr))}}
+@media(max-width:759px){.nav-inner{grid-template-columns:repeat(4,minmax(0,1fr))}body{padding-bottom:calc(165px + env(safe-area-inset-bottom))}}
+#truckButtons button{white-space:normal}#truckResults .geo-card{margin-top:8px}#flyerLinks a,#tollLinks a{display:inline-block;margin:4px}

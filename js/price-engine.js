@@ -159,7 +159,7 @@
       const label=el('div');label.append(el('strong',display(product)),el('small',[product.pack,product.code].filter(Boolean).join(' · ')));
       const branches=el('div',null,'op-list');
       for(const o of group.sort(sort)){
-        const line=el('div');line.title=o.address;line.append(el('span',title(o)),el('time',date(o.date)));branches.append(line);
+        const line=el('div');line.title=o.address;line.append(el('span',title(o)+' · '+new Intl.NumberFormat(undefined,{style:'currency',currency:o.currency}).format(o.price)+' / уп.'),el('time',date(o.date)));branches.append(line);
       }
       const add=button(bind>=0?'Вибрати':'+ Додати',()=>window.vexorPick(display(product),'шт.',bind,product.code,product.pack),'btn btn-sm');
       add.setAttribute('aria-label',add.textContent+' '+product.name+' '+product.code);
@@ -194,6 +194,7 @@
   });
   document.addEventListener('vexor:changed',()=>{bind=-1;$('opNote').textContent='';invalidate();showProducts();schedule()});
   function setMode(next){
+    if(next==='retail'&&!(country==='UA'&&currency==='UAH'&&R.near(window.vexorOrigin)))next='open';
     revision++;mode=next;$('opMode').value=mode;$('demoPrices').checked=mode.startsWith('demo');
     $('opInfo').hidden=$('opRefresh').hidden=$('opDays').parentElement.hidden=!isPL();$('opCity').parentElement.hidden=true;
     $('opNote').textContent=mode==='file'?'Імпорт JSON · лише записи до 24 годин. Файл можна додати в налаштуваннях.':
@@ -284,18 +285,18 @@
   window.vexorPrices={currency:()=>mode==='retail'||mode==='demoUA'?'UAH':mode==='open'?currency:'PLN',mode:()=>mode,rows,labels,openList,refresh,day:date,ready:()=>mode==='retail'?R.ready():ready,check:()=>mode==='retail'?R.ready():isPL()?autoSearch():Promise.resolve()};
 
   async function searchWorld(q){
-    const root=$('opWorldResults');root.textContent='Пошук точних упаковок…';
-    try{const u=new URL('https://world.openfoodfacts.org/cgi/search.pl');u.search=new URLSearchParams({search_terms:q,search_simple:'1',action:'process',json:'1',page_size:'12',fields:'code,product_name,brands,quantity'});const r=await fetch(u,{signal:AbortSignal.timeout(12000)});if(!r.ok)throw Error('HTTP '+r.status);const d=await r.json();root.replaceChildren();for(const x of (d.products||[]).filter(x=>isCode(x.code)&&x.product_name)){const a=el('div',null,'op-line');a.append(el('strong',[x.product_name,x.brands,x.quantity,x.code].filter(Boolean).join(' · ')),button('Перевірити ціну',async()=>{await refresh([x.code],true);$('opSearch').value=x.code;showProducts();}),button('Вибрати упаковку',()=>window.vexorPick(x.product_name,'шт.',bind,x.code,x.quantity||'')));root.append(a)}if(!root.children.length)root.textContent='Упаковок не знайдено.';}catch(e){root.textContent='Світовий каталог недоступний: '+e.message;}
+    const rev=revision;const root=$('opWorldResults');root.textContent='Пошук точних упаковок…';
+    try{const u=new URL('https://world.openfoodfacts.org/cgi/search.pl');u.search=new URLSearchParams({search_terms:q,search_simple:'1',action:'process',json:'1',page_size:'12',fields:'code,product_name,brands,quantity'});const r=await fetch(u,{signal:AbortSignal.timeout(12000)});if(!r.ok)throw Error('HTTP '+r.status);const d=await r.json();if(rev!==revision)return;root.replaceChildren();for(const x of (d.products||[]).filter(x=>isCode(x.code)&&x.product_name)){const a=el('div',null,'op-line');a.append(el('strong',[x.product_name,x.brands,x.quantity,x.code].filter(Boolean).join(' · ')),button('Перевірити ціну',async()=>{await refresh([x.code],true);$('opSearch').value=x.code;showProducts();}),button('Вибрати упаковку',()=>window.vexorPick([x.product_name,x.brands].filter(Boolean).join(' · '),'шт.',bind,x.code,x.quantity||'')));root.append(a)}if(!root.children.length)root.textContent='Упаковок не знайдено.';}catch(e){root.textContent='Світовий каталог недоступний: '+e.message;}
   }
   function changeCountry(c,m){if(!/^[A-Z]{2}$/.test(c)||!/^[A-Z]{3}$/.test(m))return;revision++;country=c;currency=m;city='';$('opCountry').value=c;$('opCurrency').value=m;labels.open='Open Prices · '+c+' · '+m;
     const local=c==='UA'&&m==='UAH'&&R.near(window.vexorOrigin);
     if(!explicit&&isPL()&&local){setMode('retail');return}
     if(mode==='retail'&&!local){explicit=false;setMode('open');return}
     update();if(isPL())schedule();}
-  $('opCountry').onchange=()=>{const c=$('opCountry').value.trim().toUpperCase();changeCountry(c,currencies[c]||$('opCurrency').value.trim().toUpperCase())};
+  $('opCountry').onchange=()=>{const c=$('opCountry').value.trim().toUpperCase();changeCountry(c,currencies[c]||'XXX')};
   $('opCurrency').onchange=()=>changeCountry(country,$('opCurrency').value.trim().toUpperCase());
   $('opRadius').onchange=()=>{update();status(fallbackMessage());schedule()};
-  document.addEventListener('vexor:position',async e=>{origin=[e.detail.lon,e.detail.lat];if(mode==='retail'&&!R.near(e.detail)){explicit=false;setMode('open')}const token=++revision;city='';$('localPriceOrigin').textContent='Локальна точка: '+e.detail.lat.toFixed(5)+', '+e.detail.lon.toFixed(5);update();if(e.detail.countryCode&&currencies[e.detail.countryCode]){changeCountry(e.detail.countryCode,currencies[e.detail.countryCode]);return}try{const u=new URL('https://nominatim.openstreetmap.org/reverse');u.search=new URLSearchParams({lat:String(e.detail.lat),lon:String(e.detail.lon),format:'jsonv2',zoom:'3'});const r=await fetch(u,{signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error();const d=await r.json(),c=String(d.address?.country_code||'').toUpperCase();if(token!==revision)return;if(currencies[c])changeCountry(c,currencies[c]);else if(/^[A-Z]{2}$/.test(c)){changeCountry(c,currency);$('opCoverage').textContent='Країна '+c+' · перевірте та введіть валюту ISO вручну';}}catch{$('opCoverage').textContent+=' · країну GPS не визначено, виберіть вручну';}});
+  document.addEventListener('vexor:position',async e=>{origin=[e.detail.lon,e.detail.lat];if(mode==='retail'&&!R.near(e.detail)){explicit=false;setMode('open')}if(!e.detail.countryCode){country='ZZ';currency='XXX';$('opCountry').value=country;$('opCurrency').value=currency;}const token=++revision;city='';$('localPriceOrigin').textContent='Локальна точка: '+e.detail.lat.toFixed(5)+', '+e.detail.lon.toFixed(5);update();if(e.detail.countryCode){changeCountry(e.detail.countryCode,currencies[e.detail.countryCode]||'XXX');return}try{const u=new URL('https://nominatim.openstreetmap.org/reverse');u.search=new URLSearchParams({lat:String(e.detail.lat),lon:String(e.detail.lon),format:'jsonv2',zoom:'3'});const r=await fetch(u,{signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error();const d=await r.json(),c=String(d.address?.country_code||'').toUpperCase();if(token!==revision)return;if(currencies[c])changeCountry(c,currencies[c]);else if(/^[A-Z]{2}$/.test(c)){changeCountry(c,'XXX');$('opCoverage').textContent='Країна '+c+' · перевірте та введіть валюту ISO вручну';}}catch{$('opCoverage').textContent+=' · країну GPS не визначено, виберіть вручну';}});
   function catalogMatch(q,o){
     const hay=norm(o.name), tags=norm((o.tags||[]).join(' '));
     const words=norm(q).split(/\s+/).filter(Boolean);

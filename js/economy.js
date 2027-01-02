@@ -72,13 +72,15 @@
   function detail({x,o,sum}){
     const a=el('div',null,'op-line');a.append(el('strong',x.product));
     if(!o){a.append(el('span','Немає даних'));return a}
-    if(o.packCount)a.append(el('small',o.name+' · '+o.packCount+' × '+o.pack+' · '+money(cents(o.packPrice))+' / упаковка'));
-    a.append(el('span',money(cents(o.price))+' / '+x.unit+(sum===null?' · уточніть кількість':' × '+x.qty+' = '+money(sum))));
+    if(o.kind==='retail'){
+      a.append(el('small',o.product),el('span',AtbRetail.quantity(o)+' = '+money(sum)));
+    }else if(o.packCount)a.append(el('small',o.name+' · '+o.packCount+' × '+o.pack+' · '+money(cents(o.packPrice))+' / упаковка'));
+    if(o.kind!=='retail')a.append(el('span',money(cents(o.price))+' / '+x.unit+(sum===null?' · уточніть кількість':' × '+x.qty+' = '+money(sum))));
     const d=o.kind==='open'?P.day(o.date):o.observedAt?new Date(o.observedAt).toLocaleString('uk-UA'):'';
     if(o.kind==='demo')a.append(el('small','DEMO · умовні ціни'));
     else if(o.kind==='manual')a.append(el('small','Вручну · час невідомий'));
     else {
-      const l=el('a',(o.kind==='open'?'Open Prices':'Імпорт')+' · '+d);
+      const l=el('a',(o.kind==='retail'?'Товар на сайті АТБ':o.kind==='open'?'Open Prices':'Імпорт')+' · '+d);
       l.href=o.source;l.target='_blank';l.rel='noreferrer noopener';a.append(l);
     }
     return a;
@@ -87,7 +89,8 @@
     const {results,unmatched}=model;root.replaceChildren();
     const header=el('div',undefined,'op-summary');
     header.append(el('h3',source.startsWith('demo')?'DEMO · умовний розрахунок':'Оцінка витрат'),
-      el('p',P.labels[source]+' · '+(source==='open'?[$('opCity').value||'Уся країна',$('opDays').selectedOptions[0].text].join(' · '):'власне джерело')));
+      el('p',P.labels[source]+' · '+(source==='open'?[$('opCity').value||'Уся країна',$('opDays').selectedOptions[0].text].join(' · '):source==='retail'?'каталог, без дороги':'власне джерело')));
+    if(source==='retail')header.append(el('p','Ціна на касі може відрізнятися. Доставку й дорогу не враховано.'));
     if(source==='open')header.append(el('p','Автоматична оцінка дороги: до 5 магазинів, навіть без цін. Решта — вручну. Тарифи дороги вводяться у валюті кошика.'));
     if(source==='open')header.append(el('p','За попередніми спостереженнями. Наявність та ціна на касі можуть відрізнятися.'));
     if(unmatched.length)header.append(el('p','Без ціни: '+unmatched.join(', '),'op-warn'));
@@ -97,7 +100,8 @@
       root.append(header);return
     }
     const complete=results.filter(s=>!s.missing);
-    if(!complete.length)header.append(el('p','Немає філії з даними для всього списку. Часткові суми не порівнюються з повними.','op-warn'));
+    if(source==='retail'&&!complete.length)header.append(el('p','Неповний кошик: враховано лише відомі ціни й кількості.','op-warn'));
+    else if(!complete.length)header.append(el('p','Немає філії з даними для всього списку. Часткові суми не порівнюються з повними.','op-warn'));
     else if(complete.length>1&&complete.every(r=>r.total!=null))header.append(el('p','Найменше з дорогою: '+complete.slice().sort((a,b)=>a.total-b.total)[0].store.store));
     else if(complete.length>1)header.append(el('p','Повних кошиків: '+complete.length+'. Порівняння без дороги, доки не відомі всі витрати.'));
     root.append(header);
@@ -112,15 +116,16 @@
         const dates=[...new Set(r.lines.filter(z=>z.o).map(z=>z.o.date))].sort();
         a.append(el('p',(dates.length===1?'Ціна зафіксована: '+P.day(dates[0]):'Ціни зафіксовані: '+P.day(dates[0])+' — '+P.day(dates[dates.length-1])),'op-date'));
       }
-      const branch=G.branch(o);
+      const branch=o.kind==='retail'?null:G.branch(o);
       if(branch)a.append(G.detail(branch,el('div'),false));
       if(o.kind==='open'){if(branch&&!o.poi)a.append(el('p','Точка з ціною · збіг з філією на карті не підтверджено.','op-address'));if(!branch)a.append(el('p',o.address||o.city+' · № '+o.branch,'op-address'))}
+      else if(o.kind==='retail')a.append(el('p','Нововолинськ · онлайн-каталог, не окрема філія.','op-date'));
       else if(o.kind==='map')a.append(el('p','Ціни саме для цієї філії не підтверджено.'));
       else a.append(el('p',o.kind==='demo'?'DEMO · філія умовна':'Адресу філії не підтверджено'));
       if(r.lines.some(x=>x.sum!==null))a.append(el('p','Основні '+money(r.main)+' · додаткові '+money(r.extra)),
         el('strong',(r.missing?'Відома частина: ':'Товари: ')+money(r.known),'op-amount'));
       if(r.missing)a.append(el('p','Без ціни або кількості: '+r.missing+' з '+r.lines.length+'. Загальна сума невідома.','op-warn'));
-      const details=el('details');details.append(el('summary','За одиницю та за кількість'));
+      const details=el('details');if(source==='retail')details.open=true;details.append(el('summary','За одиницю та за кількість'));
       for(const line of r.lines)details.append(detail(line));
       a.append(details);
       if(branch){

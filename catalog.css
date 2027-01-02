@@ -135,3 +135,35 @@
 #tab-basket #opProducts summary{font-weight:700}
 #tab-basket #opProducts summary::marker{color:var(--accent)}
 #tab-basket #opProducts summary:focus-visible{outline-offset:-2px}
+/* ATB product picker */
+#retailPanel[hidden],#tab-basket .price-panel [hidden]{display:none!important}
+#retailPanel{margin:.75rem 0 0;padding:14px;border:1px solid #2e465d;background:linear-gradient(125deg,#142435,#101924);border-radius:14px;min-width:0;line-height:1.55}
+#retailPanel .retail-head{display:flex;gap:.45rem;align-items:center;justify-content:space-between;flex-wrap:wrap}
+#retailPanel b{color:#f8fafc;font-size:1.05rem}
+#retailPanel b span{font-size:.77rem;color:#82dfbb;font-weight:600}
+#retailPanel :is(p,small){margin:.35rem 0;font-size:.81rem;color:#b1c6da;overflow-wrap:anywhere}
+#retailPanel #retailStatus{font-size:.77rem;color:#84e2bd;font-variant-numeric:tabular-nums}
+#retailPanel #retailHelp,#retailPanel #retailStatus.op-warn{color:#ffcb78}
+#retailPanel #retailProducts{border-top:1px solid #314356;border-bottom:1px solid #314356;margin:.6rem 0;background:none;padding:0 0 .25rem}
+#retailProducts summary{color:#f1f7ff;font-size:.95rem;font-weight:650;cursor:pointer;padding:.68rem 0}
+#retailPanel a,.op-line a{color:#a7d6ff;text-decoration:underline;text-underline-offset:.2em;overflow-wrap:anywhere}
+#retailQuery{display:block;width:100%;min-width:0;background:#0a131e;color:#f5faff;border:1px solid #48637d;padding:.72rem .8rem;font-size:1rem;border-radius:10px}
+#retailChoices{max-height:min(56vh,470px);overflow:auto;overscroll-behavior:contain}
+#retailPanel .retail-row{display:grid;align-items:center;gap:6px 12px;grid-template-columns:minmax(0,1fr) max-content max-content;border-top:1px solid #324254;padding:.72rem 0;font-size:.86rem}
+#retailPanel .retail-row strong{color:#86e6b7;font-variant-numeric:tabular-nums;white-space:nowrap}
+#retailPanel .retail-row a{color:#e1eaf6}
+#retailPanel button{width:auto;min-height:36px;margin:0;padding:6px 12px;font-size:.81rem;white-space:nowrap}
+#retailPanel #retailMore{margin:.6rem auto}
+#tab-basket .brand-rank a.store-brand{color:#95f0c1;border-color:#358867;text-decoration:none;background:#16332f;font-size:.81rem;font-weight:700}
+#tab-basket .brand-rank small{overflow-wrap:anywhere;line-height:1.45;font-size:.8rem}
+#tab-basket .brand-rank .op-link{color:#a0d4ff;text-decoration:underline;text-underline-offset:3px}
+#tab-basket .price-prefs:has(~ #retailPanel:not([hidden])){display:block}
+#tab-basket .price-prefs:has(~ #retailPanel:not([hidden])) select#opMode{width:100%;max-width:100%}
+#tab-basket .op-line a{white-space:normal;overflow-wrap:anywhere}
+@media(max-width:610px){
+ #retailPanel .retail-row{grid-template-columns:minmax(0,1fr) auto}
+ #retailPanel .retail-row a{grid-column:1/-1}
+ #retailPanel{padding:10px}
+ #retailPanel .retail-head button{padding:6px 9px}
+ #tab-basket .brand-rank small{flex:1 1 100%}
+}

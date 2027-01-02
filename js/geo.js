@@ -102,7 +102,7 @@
     if(!valid(p))return false;
     const frame=document.getElementById('integratedNavigator');
     const u=new URL('navigator.html',location.href);
-    u.search=new URLSearchParams({embedded:'1',v:'4140',visit:String(++sequence)});
+    u.search=new URLSearchParams({embedded:'1',v:'4200',visit:String(++sequence)});
     // The fragment is not sent to Pages. Do not copy GPS or other user data into it.
     const number=n=>/[eE]/.test(String(n))?n.toFixed(12):String(n);
     const params=new URLSearchParams({lat:number(p.lat),lon:number(p.lon),name:clean(p.name),addr:clean(p.address),

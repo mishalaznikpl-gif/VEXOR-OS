@@ -40,15 +40,17 @@ function render(){
 }
 window.vexorRender=render;
 let editing=-1,name='',code='',pack='',original;
-function pick(product,unit,index=-1,barcode='',quantity=''){
+let selectedPath='';
+function pick(product,unit,index=-1,barcode='',quantity='',retailPath=''){
   editing=index;original=items[index];name=product;
   code=codeOK(barcode)?String(barcode):original?.code||'';pack=quantity||original?.pack||'';
-  const binding=!!barcode&&!!original;
+  selectedPath=retailPath||(!barcode&&original?.retailPath)||'';
+  const binding=!!(barcode||retailPath)&&!!original;
   $('pickName').textContent=product;
-  $('pickCode').textContent=code?[pack,'Код '+code,'1 шт. = 1 упаковка',binding?'Замість: '+original.product+' · '+(original.qty??'—')+' '+original.unit:''].filter(Boolean).join(' · '):'';
-  $('pickQty').value=original&&(!binding||original.unit==='шт.')?original.qty??'':code?1:'';
-  $('pickQty').step=code?'1':'any';$('pickQty').min=code?'1':'0.001';
-  $('pickUnit').value=code?'шт.':unit;$('pickUnit').disabled=!!code;
+  $('pickCode').textContent=selectedPath?'АТБ онлайн · '+(unit==='уп.'?'кількість цілих упаковок':'вага у кг')+(binding?' · Замість: '+original.product+' '+(original.qty??'—')+' '+original.unit:''):code?[pack,'Код '+code,'1 шт. = 1 упаковка',binding?'Замість: '+original.product+' · '+(original.qty??'—')+' '+original.unit:''].filter(Boolean).join(' · '):'';
+  $('pickQty').value=original&&(!binding||original.unit===unit||selectedPath&&original.unit==='шт.'&&unit==='уп.')?original.qty??'':code||selectedPath?1:'';
+  const integer=code||selectedPath&&unit==='уп.';$('pickQty').step=integer?'1':'any';$('pickQty').min=integer?'1':'0.001';
+  $('pickUnit').value=code?'шт.':unit;$('pickUnit').disabled=!!(code||selectedPath);
   $('pickPriority').value=original?.priority||'main';
   $('pickApply').textContent=binding?'Вибрати цю упаковку':original?'Зберегти':'Додати до кошика';
   $('pickDialog').showModal();$('pickQty').focus();
@@ -61,7 +63,7 @@ $('pickForm').onsubmit=e=>{
   if(editing>=0 && (!original||items[editing]!==original)){$('pickDialog').close();return}
   const x=original||{price:null,shop:'',done:false};
   if(x.unit!==unit||x.code!==code){x.price=null;x.shop=''}
-  Object.assign(x,{product:name,qty,unit,priority,code,pack});
+  Object.assign(x,{product:name,qty,unit,priority,code,pack,retailPath:selectedPath});
   if(!original)items.push(x);
   save();$('pickDialog').close();$('catalogStatus').textContent='Додано / оновлено: '+name;
   document.dispatchEvent(new CustomEvent('vexor:picked',{detail:{code,name}}));

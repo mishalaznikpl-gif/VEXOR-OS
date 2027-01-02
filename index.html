@@ -6,14 +6,14 @@
   <meta name="theme-color" content="#08090C" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>VEXOR OS 4.1.4 — by Lazhnik &amp; DTZ</title>
+  <title>VEXOR OS 4.2.0 — by Lazhnik &amp; DTZ</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/svg+xml" href="public/icons/vexor-logo.svg" />
-  <link rel="stylesheet" href="css/geo.css?v=4140">
+  <link rel="stylesheet" href="css/geo.css?v=4200">
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css" crossorigin="" />
   <link rel="stylesheet" href="css/styles.css" />
   <script src="vendor/leaflet/leaflet.js" crossorigin=""></script>
-<link rel="stylesheet" href="catalog.css?v=4140"></head>
+<link rel="stylesheet" href="catalog.css?v=4200"></head>
 <body>
   <div class="app">
     <header>
@@ -23,7 +23,7 @@
         </div>
         <div class="brand-text">
           <h1>VEXOR</h1>
-          <span>OS 4.1.4 · Lazhnik &amp; D.T.Z.</span>
+          <span>OS 4.2.0 · Lazhnik &amp; D.T.Z.</span>
         </div>
       </div>
 
@@ -96,7 +96,7 @@
           <span>2D-Карта руху</span>
           
         </div>
-        <iframe id="integratedNavigator" title="GPS та планування маршруту" allow="geolocation; microphone" data-src="navigator.html?embedded=1&amp;v=4140"></iframe><p>Пошук місць у Google Maps:</p><div id="poiLinks"></div>
+        <iframe id="integratedNavigator" title="GPS та планування маршруту" allow="geolocation; microphone" data-src="navigator.html?embedded=1&amp;v=4200"></iframe><p>Пошук місць у Google Maps:</p><div id="poiLinks"></div>
       </div>
 
       <div class="card">
@@ -196,9 +196,18 @@
 <div class="price-head"><strong id="basketMode" role="status"></strong>
 <button class="btn btn-outline btn-sm" type="button" id="opRefresh">Оновити ціни</button></div>
 <div class="price-prefs">
-<label>Джерело<select id="opMode"><option value="open">Open Prices</option><option value="file">Свій файл</option><option value="demo">DEMO · Польща</option><option value="demoUA">DEMO · Україна</option></select></label>
+<label>Джерело<select id="opMode"><option value="retail">АТБ онлайн · Нововолинськ</option><option value="open">Open Prices</option><option value="file">Свій файл</option><option value="demo">DEMO · Польща</option><option value="demoUA">DEMO · Україна</option></select></label>
 <label>Країна ISO<input id="opCountry" value="PL" maxlength="2"></label><label>Валюта ISO<input id="opCurrency" value="PLN" maxlength="3"></label><label>Радіус цін<select id="opRadius"><option value="1">1 км</option><option value="5" selected>5 км</option><option value="15">15 км</option><option value="30">30 км</option><option value="100">100 км</option></select></label><p id="opCoverage" role="status"></p><label hidden>Місто<select id="opCity"><option value="">Локальний пошук</option></select></label><p id="localPriceOrigin" role="status">Очікування GPS або точки на карті</p><div id="localShopList"></div>
 <label>Період<select id="opDays" title="Вік спостереження за календарем Польщі"><option value="1">Сьогодні</option><option value="7">7 днів</option><option value="30" selected>30 днів</option><option value="90">90 днів</option></select></label>
+</div>
+<div id="retailPanel" hidden>
+<div class="retail-head"><b>АТБ <span>онлайн · UAH</span></b><button type="button" class="btn btn-sm btn-outline" id="retailCheck">Оновити ціни</button></div>
+<p id="retailArea"></p><p id="retailStatus" role="status"></p>
+<p id="retailHelp" hidden></p><details id="retailProducts"><summary>Вибрати товар АТБ</summary>
+<input type="search" id="retailQuery" maxlength="130" autocomplete="off" placeholder="Молоко, Ферма, картопля…" aria-label="Товар з каталогу АТБ">
+<p id="retailNumber" role="status"></p><div id="retailChoices"></div>
+<button type="button" id="retailMore" class="btn btn-sm btn-outline" hidden>Показати ще</button>
+</details><small>Без бренду обираємо найдешевший збіг у вибірці. Перевірте назву й упаковку. <a href="https://www.atbmarket.com/novovolynsk/catalog/289-ovochi" target="_blank" rel="noopener noreferrer">Каталог АТБ ↗</a></small>
 </div>
 <div id="opInfo">
 <p id="opStatus" role="status"></p>
@@ -211,7 +220,7 @@
 </details>
 <p class="op-help">Ціни з чеків і цінників. Наявність не підтверджено. <a href="https://prices.openfoodfacts.org/" rel="noopener noreferrer" target="_blank">Open Prices</a> · Open Food Facts · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/" rel="noopener noreferrer" target="_blank">ODbL</a></p>
 </div>
-<p id="opNote" role="status"></p></div><form id="shoppingForm" autocomplete="off"><input id="product" type="text" required maxlength="100" placeholder="Товар / код" aria-label="Товар або штрихкод"><input hidden type="text" id="shop" maxlength="100" placeholder="Магазин"><input hidden id="price" type="number" min="0" max="1000000" step="0.01" placeholder="Ціна за одиницю"><input id="qty" title="Кількість" aria-label="Кількість" type="number" min="1" max="10000" step="1" value="1" required><button class="btn">Додати</button></form><p class="op-help">Для товару без коду виберіть упаковку. Магазини — від дешевшого до дорожчого.</p><input id="shoppingFilter" type="text" placeholder="Фільтр товару або магазину"><div id="shoppingList"></div><p id="shoppingTotal"></p><label><input type="checkbox" id="hideBought"> Приховати куплені</label><button class="btn" id="nearStores" hidden>Магазини</button><p class="op-way">Як дістатися: <select id="economyMode"><option value="car">Авто</option><option value="bus">Громадський транспорт</option><option value="foot">Пішки</option></select></p><button type="button" class="btn" id="calculateBasket">Розрахувати</button>
+<p id="opNote" role="status"></p></div><form id="shoppingForm" autocomplete="off"><input id="product" type="text" required maxlength="100" placeholder="Товар / код" aria-label="Товар або штрихкод"><input hidden type="text" id="shop" maxlength="100" placeholder="Магазин"><input hidden id="price" type="number" min="0" max="1000000" step="0.01" placeholder="Ціна за одиницю"><input id="qty" title="Кількість" aria-label="Кількість" type="number" min="1" max="10000" step="1" value="1" required><button class="btn">Додати</button></form><p class="op-help">Для точного збігу виберіть товар магазину. Для вагових товарів задайте масу.</p><input id="shoppingFilter" type="text" placeholder="Фільтр товару або магазину"><div id="shoppingList"></div><p id="shoppingTotal"></p><label><input type="checkbox" id="hideBought"> Приховати куплені</label><button class="btn" id="nearStores" hidden>Магазини</button><p class="op-way">Як дістатися: <select id="economyMode"><option value="car">Авто</option><option value="bus">Громадський транспорт</option><option value="foot">Пішки</option></select></p><button type="button" class="btn" id="calculateBasket">Розрахувати</button>
 <div id="priceResults" tabindex="-1" aria-live="polite"></div><div id="nearResults" aria-live="polite"></div></div></section><section id="tab-services" class="tab-panel">
 <div class="card"><details><summary>Рекламні пропозиції та послуги</summary><p>Платні пропозиції ще не підключені. Пошук зовнішніх послуг:</p><div id="marketLinks"></div></details></div><div class="card"><details><summary>Турист · цікаві місця</summary><div id="tourLinks"></div></details></div><div class="card"><details><summary>Допомога поблизу</summary><p>У ЄС екстрений номер <a href="tel:112">112</a>.</p><div id="safetyLinks"></div></details></div></section><section id="tab-garage" class="tab-panel"><div class="card"><details><summary>Мій гараж</summary><form id="garageForm"><input id="garageName" required placeholder="Назва авто"><input id="garageDims" placeholder="Висота, ширина, довжина, маса, ADR"><button class="btn">Зберегти авто</button></form><label>Витрата активного авто, л/100 км<input id="fuelUse" type="number" min="0" step="0.1" placeholder="Наприклад 7.5"></label><div id="garageList"></div><p>Профілі локальні; вантажна маршрутизація ще не підключена.</p></details></div>
       <div class="card">
@@ -232,7 +241,7 @@
     </section>
 
     <!-- 6. SETTINGS & ACCESSIBILITY -->
-    <section id="tab-settings" class="tab-panel"><div class="card"><div class="card-title">VEXOR SYSTEM DIAGNOSTICS</div><label><input id="diagBranch" type="checkbox"> Додати до звіту ID і координати вибраного об’єкта (без GPS старту)</label><button class="btn" id="diagRun">Діагностика</button><button class="btn" id="diagSave">TXT</button><pre id="diagText" style="white-space:pre-wrap"></pre></div><div class="card"><div class="card-title">Оновлення VEXOR OS</div><p>Встановлена версія: <strong>4.1.4</strong></p><p id="updateStatus" role="status">Перевірте наявність нової версії.</p><button type="button" class="btn btn-outline" id="checkUpdate">Перевірити оновлення</button> <button type="button" class="btn" id="applyUpdate" disabled>Оновитися до останньої версії</button><p>Кошик і налаштування зберігаються.</p></div><div class="card"><div class="card-title">Джерела цін</div><p><label><input type="checkbox" id="demoPrices"> DEMO: умовні тестові ціни, не реальні пропозиції</label></p><details><summary>Імпорт власних пропозицій (JSON)</summary><input type="file" id="priceFile" accept=".json,application/json"><a href="price-format.json" download>Шаблон формату</a><p id="priceStatus" role="status"></p></details><p>Open Prices · Польща: після відкриття кошика запитуються останні записи. Для пошуку цін надсилаються назви товарів і автоматично знайдені коди, не кількість. Імпорт і DEMO обираються окремо в кошику.</p><a href="data/pl.json" download>Вихідні дані для офлайн-режиму · ODbL</a></div><div class="card"><div class="card-title">Офлайн-карти</div><select id="offlineScope"><option>Місцевість</option><option>Місто</option><option>Країна</option></select><input id="offlineName" placeholder="Назва місцевості, міста або країни"><button class="btn" id="offlineDownload">Завантажити карту</button><p id="offlineStatus"></p><p>Підтримується імпорт власної карти GeoJSON. Масове завантаження стандартних тайлів OSM не дозволено.</p><input type="file" id="offlineFile" accept=".geojson,.json"><button id="offlineDelete" class="btn">Видалити офлайн-карту</button><p>Офлайн: збережена геометрія та GPS; новий маршрут потребує мережі.</p></div><div class="card"><div class="card-title">Транспортні тарифи</div><label>Пальне PLN/л<input id="fuelPrice" type="number" min="0" step="0.01" placeholder="Введіть актуальну ціну"></label><label>Квиток в один бік PLN<input id="ticketPrice" type="number" min="0" step="0.01" placeholder="Введіть тариф"></label></div>
+    <section id="tab-settings" class="tab-panel"><div class="card"><div class="card-title">VEXOR SYSTEM DIAGNOSTICS</div><label><input id="diagBranch" type="checkbox"> Додати до звіту ID і координати вибраного об’єкта (без GPS старту)</label><button class="btn" id="diagRun">Діагностика</button><button class="btn" id="diagSave">TXT</button><pre id="diagText" style="white-space:pre-wrap"></pre></div><div class="card"><div class="card-title">Оновлення VEXOR OS</div><p>Встановлена версія: <strong>4.2.0</strong></p><p id="updateStatus" role="status">Перевірте наявність нової версії.</p><button type="button" class="btn btn-outline" id="checkUpdate">Перевірити оновлення</button> <button type="button" class="btn" id="applyUpdate" disabled>Оновитися до останньої версії</button><p>Кошик і налаштування зберігаються.</p></div><div class="card"><div class="card-title">Джерела цін</div><p><label><input type="checkbox" id="demoPrices"> DEMO: умовні тестові ціни, не реальні пропозиції</label></p><details><summary>Імпорт власних пропозицій (JSON)</summary><input type="file" id="priceFile" accept=".json,application/json"><a href="price-format.json" download>Шаблон формату</a><p id="priceStatus" role="status"></p></details><p>Open Prices · Польща: після відкриття кошика запитуються останні записи. Для пошуку цін надсилаються назви товарів і автоматично знайдені коди, не кількість. Імпорт і DEMO обираються окремо в кошику.</p><a href="data/pl.json" download>Вихідні дані для офлайн-режиму · ODbL</a></div><div class="card"><div class="card-title">Офлайн-карти</div><select id="offlineScope"><option>Місцевість</option><option>Місто</option><option>Країна</option></select><input id="offlineName" placeholder="Назва місцевості, міста або країни"><button class="btn" id="offlineDownload">Завантажити карту</button><p id="offlineStatus"></p><p>Підтримується імпорт власної карти GeoJSON. Масове завантаження стандартних тайлів OSM не дозволено.</p><input type="file" id="offlineFile" accept=".geojson,.json"><button id="offlineDelete" class="btn">Видалити офлайн-карту</button><p>Офлайн: збережена геометрія та GPS; новий маршрут потребує мережі.</p></div><div class="card"><div class="card-title">Транспортні тарифи</div><label>Пальне PLN/л<input id="fuelPrice" type="number" min="0" step="0.01" placeholder="Введіть актуальну ціну"></label><label>Квиток в один бік PLN<input id="ticketPrice" type="number" min="0" step="0.01" placeholder="Введіть тариф"></label></div>
       <div class="card">
         <div class="card-title">Доступність (вади зору / слуху / руху)</div>
         <div class="toggle-row">
@@ -314,6 +323,6 @@
   </div>
 
   <dialog id="pickDialog"><form id="pickForm" autocomplete="off"><h3 id="pickName"></h3><span id="pickCode"></span><label>Кількість (необов’язково)<input id="pickQty" type="number" min="0.001" max="10000" step="any" placeholder="Не вказано"></label><label>Одиниця<select id="pickUnit"><option>кг</option><option>шт.</option><option>л</option><option>г</option><option>мл</option><option>уп.</option></select></label><label>Пріоритет<select id="pickPriority"><option value="main">Основний</option><option value="extra">Додатковий</option></select></label><button id="pickApply" class="btn">Додати до кошика</button><button type="button" id="pickCancel">Скасувати</button></form></dialog>
-<script src="js/geo.js?v=4140"></script><script src="js/app.js"></script><script src="js/shopping.js?v=4140"></script><script src="js/catalog-data.js?v=4140"></script><script src="js/catalog.js?v=4140"></script>
-<script src="js/catalog-world.js?v=4140"></script><script src="js/demo-prices.js?v=4140"></script><script src="js/open-prices.js?v=4140"></script><script src="js/price-engine.js?v=4140"></script><script src="universal.js?v=4140"></script><script src="js/economy.js?v=4140"></script><script src="js/offline.js?v=4140"></script><script src="js/update.js?v=4140"></script><script src="js/global.js?v=4140"></script><script src="js/diagnostics.js?v=4140"></script></body>
+<script src="js/geo.js?v=4200"></script><script src="js/app.js"></script><script src="js/shopping.js?v=4200"></script><script src="js/catalog-data.js?v=4200"></script><script src="js/catalog.js?v=4200"></script>
+<script src="js/catalog-world.js?v=4200"></script><script src="js/demo-prices.js?v=4200"></script><script src="js/open-prices.js?v=4200"></script><script src="js/retail.js?v=4200"></script><script src="js/price-engine.js?v=4200"></script><script src="universal.js?v=4200"></script><script src="js/economy.js?v=4200"></script><script src="js/offline.js?v=4200"></script><script src="js/update.js?v=4200"></script><script src="js/global.js?v=4200"></script><script src="js/diagnostics.js?v=4200"></script></body>
 </html>
